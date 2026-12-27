@@ -3,12 +3,12 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import signal
 import subprocess
 import tempfile
+from pathlib import Path
 
 from .workload import COMMAND, PATHS, prepare
 
@@ -18,8 +18,11 @@ def digest(data):
 
 
 def read_tree(root):
-    return {p.relative_to(root).as_posix(): p.read_bytes()
-            for p in root.rglob("*") if p.is_file()}
+    return {
+        p.relative_to(root).as_posix(): p.read_bytes()
+        for p in root.rglob("*")
+        if p.is_file()
+    }
 
 
 def manifest(files):
@@ -31,16 +34,31 @@ def run(root, home, *, overlay=None, started=None, cancel=False):
     go = shutil.which("go")
     if not go:
         raise RuntimeError("put the Go distribution's bin directory on PATH")
-    env = dict(PATH=f"{Path(go).resolve().parent}:{os.defpath}", HOME=str(home),
-               TMPDIR=str(home), CGO_ENABLED="0", GOPROXY="off", GOTOOLCHAIN="local",
-               GOWORK="off", GOENV="off", GOMAXPROCS="2", LANG="C.UTF-8")
+    env = {
+        "PATH": f"{Path(go).resolve().parent}:{os.defpath}",
+        "HOME": str(home),
+        "TMPDIR": str(home),
+        "CGO_ENABLED": "0",
+        "GOPROXY": "off",
+        "GOTOOLCHAIN": "local",
+        "GOWORK": "off",
+        "GOENV": "off",
+        "GOMAXPROCS": "2",
+        "LANG": "C.UTF-8",
+    }
     if "GOROOT" in os.environ:
         env["GOROOT"] = os.environ["GOROOT"]
     cmd = list(COMMAND)
     if overlay:
         cmd.insert(2, f"-overlay={overlay}")
-    with subprocess.Popen(cmd, cwd=root, env=env, start_new_session=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+    with subprocess.Popen(
+        cmd,
+        cwd=root,
+        env=env,
+        start_new_session=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    ) as proc:
         try:
             if started:
                 started()
@@ -53,11 +71,14 @@ def run(root, home, *, overlay=None, started=None, cancel=False):
             if proc.poll() is None:
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
-    tests = re.findall(r"^--- (PASS|FAIL): (\w+) ", output, re.M)
-    if (proc.returncode not in (0, 1)
-            or [name for _, name in tests] != ["TestParseFilesWithData", "TestParseGlobWithData"]
-            or bool(proc.returncode) != any(s == "FAIL" for s, _ in tests)
-            or "(cached)" in output):
+    tests = re.findall(r"^--- (PASS|FAIL): (\w+) ", output, re.MULTILINE)
+    if (
+        proc.returncode not in (0, 1)
+        or [name for _, name in tests]
+        != ["TestParseFilesWithData", "TestParseGlobWithData"]
+        or bool(proc.returncode) != any(s == "FAIL" for s, _ in tests)
+        or "(cached)" in output
+    ):
         raise RuntimeError(f"Go did not execute the workload correctly:\n{output}")
     return {"exit": proc.returncode, "output": output}
 
@@ -114,10 +135,16 @@ def controls():
             if result["exit"] != int(failure):
                 raise AssertionError((name, result))
             if failure:
-                actual = (r'template1\n\nY\ntemplate2\n\nX2\n' if name == "mid"
-                          else r'template1\n\ny\ntemplate2\n\nx\n')
-                expected = (r'template1\n\nNV-Y\ntemplate2\n\nNV-X\n' if name.startswith("nvim")
-                            else r'template1\n\nY\ntemplate2\n\nX\n')
+                actual = (
+                    r"template1\n\nY\ntemplate2\n\nX2\n"
+                    if name == "mid"
+                    else r"template1\n\ny\ntemplate2\n\nx\n"
+                )
+                expected = (
+                    r"template1\n\nNV-Y\ntemplate2\n\nNV-X\n"
+                    if name.startswith("nvim")
+                    else r"template1\n\nY\ntemplate2\n\nX\n"
+                )
                 for phrase in (f'"{expected}"', f'"{actual}"'):
                     if result["output"].count(phrase) != 2:
                         raise AssertionError((name, result))

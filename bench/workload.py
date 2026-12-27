@@ -7,7 +7,15 @@ TEST = "multi_test.go"
 FIRST = "testdata/tmpl1.tmpl"
 SECOND = "testdata/tmpl2.tmpl"
 PATHS = ("go.mod", "LICENSE", "exec_test.go", TEST, FIRST, SECOND)
-COMMAND = ("go", "test", "-count=1", "-v", "-run", "^TestParse(Files|Glob)WithData$", ".")
+COMMAND = (
+    "go",
+    "test",
+    "-count=1",
+    "-v",
+    "-run",
+    "^TestParse(Files|Glob)WithData$",
+    ".",
+)
 
 
 def _replace(text, old, new):
@@ -28,8 +36,11 @@ def prepare(root: Path) -> dict:
 
     def changes(x, y):
         return {
-            TEST: _replace(saved[TEST].decode(), r"template1\n\ny\ntemplate2\n\nx\n",
-                           rf"template1\n\n{y}\ntemplate2\n\n{x}\n"),
+            TEST: _replace(
+                saved[TEST].decode(),
+                r"template1\n\ny\ntemplate2\n\nx\n",
+                rf"template1\n\n{y}\ntemplate2\n\n{x}\n",
+            ),
             FIRST: _replace(saved[FIRST].decode(), "}}x{{", "}}" + x + "{{"),
             SECOND: _replace(saved[SECOND].decode(), "}}y{{", "}}" + y + "{{"),
         }
