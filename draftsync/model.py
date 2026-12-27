@@ -178,4 +178,8 @@ def reconcile(old, latest, replacement):
             capture_output=True,
             env={"PATH": os.defpath, "GIT_CONFIG_NOSYSTEM": "1"},
         )
-        return None if result.returncode else result.stdout.decode()
+        if 1 <= result.returncode <= 127:
+            return None
+        if result.returncode:
+            raise RuntimeError(f"git merge-file failed (exit {result.returncode})")
+        return result.stdout.decode()

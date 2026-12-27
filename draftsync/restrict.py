@@ -35,6 +35,7 @@ def restrict(root, scratch):
 
     for path in (
         root,
+        "/bin",
         "/usr/bin",
         "/usr/lib",
         "/lib",

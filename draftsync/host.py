@@ -99,10 +99,15 @@ class Session:
         op = req["op"]
         if op == "read":
             snap = self.lookup(req["revision"])
-            data = snap.files[req["path"]]
-            return dict(
-                revision=snap.revision, text=data.decode() if data is not None else None
-            )
+            path = req["path"]
+            if path not in snap.files:
+                raise ValueError("path is not shared in this revision")
+            data = snap.files[path]
+            try:
+                text = data.decode() if data is not None else None
+            except UnicodeDecodeError as exc:
+                raise ValueError("read requires UTF-8 text") from exc
+            return dict(revision=snap.revision, text=text)
         if op == "snapshot":
             snap = await self.snapshot()
             return dict(

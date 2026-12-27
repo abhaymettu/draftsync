@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from draftsync.host import Session
 from draftsync.model import read_disk, reconcile
@@ -75,6 +76,16 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.config["share"].remove("fixture")
         with self.assertRaisesRegex(ValueError, "not shared"):
             await self.run_job()
+        self.assertIsNone(self.session.worker.proc)
+
+    async def test_read_scope_and_encoding(self):
+        (self.root / "fixture").write_bytes(b"\xff")
+        snap = await self.session.snapshot()
+        for path, message in [("private", "not shared"), ("fixture", "UTF-8")]:
+            with self.assertRaisesRegex(ValueError, message):
+                await self.session.dispatch(
+                    {"op": "read", "path": path, "revision": snap.revision}
+                )
         self.assertIsNone(self.session.worker.proc)
 
     async def test_restricted_children(self):
@@ -197,3 +208,10 @@ except PermissionError:
         self.assertEqual(
             reconcile(b"a\r\nb\r\nc", b"A\r\nb\r\nc", "a\r\nb\r\nC"), "A\r\nb\r\nC"
         )
+
+    def test_merge_tool_failure_is_not_a_conflict(self):
+        with patch("draftsync.model.subprocess.run") as merge:
+            for code in (-9, 255):
+                merge.return_value.returncode = code
+                with self.assertRaisesRegex(RuntimeError, "git merge-file failed"):
+                    reconcile(b"base", b"typing", "proposed")
