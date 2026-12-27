@@ -1,0 +1,24 @@
+{
+  "name": "draftsync",
+  "displayName": "Draftsync",
+  "description": "Share selected open buffers with a local Draftsync host and review staged proposals.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "draftsync",
+  "engines": { "vscode": "^1.105.0" },
+  "categories": ["Other"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "draftsync.start", "category": "Draftsync", "title": "Start" },
+      { "command": "draftsync.stop", "category": "Draftsync", "title": "Stop" },
+      { "command": "draftsync.copySocket", "category": "Draftsync", "title": "Copy Socket" },
+      { "command": "draftsync.review", "category": "Draftsync", "title": "Review Staged Proposal" }
+    ]
+  }
+}
