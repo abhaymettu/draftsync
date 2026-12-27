@@ -8,7 +8,7 @@ Install the same checkout on both machines with `python3 -m pip install .` in a 
 
 From the checkout, get the absolute path of [examples/receipt.json](../examples/receipt.json). Open **only** [examples/receipt](../examples/receipt) as your workspace. Keep the config outside that directory. Disable auto-save for this exercise.
 
-- [VS Code desktop](../editors/vscode/README.md) · Load the extension and run **Draftsync: Start**. Enter the config path and use **Draftsync: Copy Socket**.
+- [VS Code desktop](../editors/vscode/README.md) · Load the extension and run **Unsaved: Start**. Enter the config path and use **Unsaved: Copy Socket**.
 - [Neovim](../editors/nvim/README.md) · Add the plugin to your runtime path, start in the receipt directory and run `:DraftsyncStart /absolute/path/to/receipt.json`. Copy the socket path from the ready message.
 
 Change `42` to `43` in both files. Leave both edits unsaved. From a shell with the CLI on PATH, substitute the path printed by this editor.
@@ -27,7 +27,7 @@ draftsync read "$rev" check.py |
   draftsync propose "$rev" check.py
 ```
 
-Look for `staged`. In Neovim use `:DraftsyncReview`, then `:DraftsyncApply` from that diff. Undo with `u` in the edited buffer. In VS Code use **Draftsync: Review Staged Proposal** and make any desired change yourself. Stop with `:DraftsyncStop` or **Draftsync: Stop**. Quit without saving to discard the exercise.
+Look for `staged`. In Neovim use `:DraftsyncReview`, then `:DraftsyncApply` from that diff. Undo with `u` in the edited buffer. In VS Code use **Unsaved: Review Staged Proposal** and make any desired change yourself. Stop with `:DraftsyncStop` or **Unsaved: Stop**. Quit without saving to discard the exercise.
 
 ### Test two changes together
 
@@ -77,7 +77,7 @@ Start with a literal list of files, including build metadata and runtime fixture
 }
 ```
 
-`share` is the complete permission list. An optional `"exclude": [".env", "private/notes.txt"]` rejects any of those exact relative paths in `share`. There are no glob patterns or automatic secret filters. `required` is the workload contract. Removing a required fixture from `share` fails at startup even if the exact file exists on disk. An absent optional path appears as `null` in the manifest. Files absent from both lists are invisible as project inputs. Draftsync cannot infer undeclared dependencies. Use relative paths with exact spelling, one root, regular single-link files, and no symlinks. Keep tool installations separate from your project.
+`share` is the complete permission list. An optional `"exclude": [".env", "private/notes.txt"]` rejects any of those exact relative paths in `share`. There are no glob patterns or automatic secret filters. `required` is the workload contract. Removing a required fixture from `share` fails at startup even if the exact file exists on disk. An absent optional path appears as `null` in the manifest. Files absent from both lists are invisible as project inputs. Unsaved cannot infer undeclared dependencies. Use relative paths with exact spelling, one root, regular single-link files, and no symlinks. Keep tool installations separate from your project.
 
 Open files use the editor's text, including clean and hidden documents. Use UTF-8 without BOM or NUL. Other approved files use disk bytes. Captures compare two observations of document text, lifetime, version, membership, disk bytes and file metadata. An unstable set retries up to three times. This is an optimistic check. It cannot freeze independent disk writers or prevent changes after observation.
 

@@ -7,7 +7,7 @@ function M.error_message(err)
 end
 
 local function report(message, level)
-  vim.notify("Draftsync · " .. message, level or vim.log.levels.INFO)
+  vim.notify("Unsaved · " .. message, level or vim.log.levels.INFO)
 end
 
 local function send(s, message)

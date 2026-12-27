@@ -1,4 +1,6 @@
-# Draftsync for Neovim
+<a name="draftsync-for-neovim"></a>
+
+# Unsaved for Neovim
 
 With Neovim 0.11+ and `draftsync` on your PATH, add this directory to your
 runtime in `init.lua` and restart Neovim.
@@ -28,7 +30,7 @@ When a proposal arrives, run **`:DraftsyncReview`**. Close the review with `:q`.
   keep typing, run review again. Ask for a fresh proposal if a buffer changed.
   A list stays read-only even when only one file still differs.
 - **A single-file proposal** can be accepted with **`:DraftsyncApply`** inside
-  the unchanged review. Draftsync checks the entire shared set again.
+  the unchanged review. Unsaved checks the entire shared set again.
   A successful apply leaves one buffer edited and unsaved. Use `u` in that
   buffer to undo it.
 

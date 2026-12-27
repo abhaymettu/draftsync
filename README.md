@@ -1,8 +1,10 @@
-# Draftsync
+<a name="draftsync"></a>
+
+# Unsaved
 
 You’re changing a parser and its test data across three unsaved tabs. Your agent runs the tests over SSH. Halfway through, you change the input from days to hours. The tests pass. Which version worked?
 
-Draftsync gives the agent the files you choose from VS Code or Neovim. It ties each result to the exact revision the remote worker tested, even if you keep typing or the connection drops.
+Unsaved (formerly Draftsync) gives the agent the files you choose from VS Code or Neovim. It ties each result to the exact revision the remote worker tested, even if you keep typing or the connection drops.
 
 <p>
   <picture>
@@ -15,7 +17,7 @@ Draftsync gives the agent the files you choose from VS Code or Neovim. It ties e
 
 ## The fix needs two files
 
-The lexer has to recognize `24h`. The parser has to turn it into 86,400 seconds. While the agent tests both changes, you add a comment to each file. Draftsync discards the earlier verdict, merges both changes into your newer text and runs the tests again. If either file conflicts, it holds the entire patch.
+The lexer has to recognize `24h`. The parser has to turn it into 86,400 seconds. While the agent tests both changes, you add a comment to each file. Unsaved discards the earlier verdict, merges both changes into your newer text and runs the tests again. If either file conflicts, it holds the entire patch.
 
 Both editors show the tested patch for review. **Multi-file review is read-only.** Neither editor can replace all the buffers in one guarded operation. For a single-file proposal, [Neovim](editors/nvim) can check the buffers again and apply an unsaved edit. [VS Code](editors/vscode) shows a diff.
 
@@ -23,7 +25,7 @@ Both editors show the tested patch for review. **Multi-file review is read-only.
 
 If the tests run on your laptop, a local editor runner is simpler. It was also the fastest option in these runs. For continuous JavaScript feedback, [Wallaby](https://wallabyjs.com/docs/features/mcp/) gives agents coverage, execution paths and runtime values.
 
-When the build lives elsewhere, you can copy approved buffers into a remote checkout, compare versions when the result comes back and use Git to merge fixes. That worked too. Draftsync packages those checks with an empty worker and a small transfer for the next edit.
+When the build lives elsewhere, you can copy approved buffers into a remote checkout, compare versions when the result comes back and use Git to merge fixes. That worked too. Unsaved packages those checks with an empty worker and a small transfer for the next edit.
 
 In the VS Code parser run, the two-file fix took **194 bytes** to send. The same patch took **1,064 bytes** with rsync and **6,905 bytes** saving compressed files over SSH. Whole-file saves won on the first upload and on the small input change. These are [application requests on one trace](bench/remote.md), excluding SSH and replies.
 
@@ -36,6 +38,8 @@ In the VS Code parser run, the two-file fix took **194 bytes** to send. The same
 ## Try the race
 
 The editor can run on a POSIX machine and connect over SSH. The worker needs Linux x86-64 or arm64 with Landlock ABI 4+. This [local demo](examples/race.py) runs both sides on Linux. Start from a clean checkout with Python 3.11+, `venv` and Git.
+
+The CLI and Python import are still `draftsync`. In [VS Code](editors/vscode), **Unsaved: Start** runs `draftsync.start` in the `draftsync.draftsync` extension. In [Neovim](editors/nvim), use `:DraftsyncStart`.
 
 ```sh
 python3 -m venv .venv

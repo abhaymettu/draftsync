@@ -1,7 +1,7 @@
 {
   "name": "draftsync",
-  "displayName": "Draftsync",
-  "description": "Share selected open buffers with a local Draftsync host and review staged proposals.",
+  "displayName": "Unsaved",
+  "description": "Share selected open buffers with a local Unsaved host and review staged proposals.",
   "version": "0.2.0",
   "private": true,
   "publisher": "draftsync",
@@ -15,10 +15,10 @@
   "main": "./extension.js",
   "contributes": {
     "commands": [
-      { "command": "draftsync.start", "category": "Draftsync", "title": "Start" },
-      { "command": "draftsync.stop", "category": "Draftsync", "title": "Stop" },
-      { "command": "draftsync.copySocket", "category": "Draftsync", "title": "Copy Socket" },
-      { "command": "draftsync.review", "category": "Draftsync", "title": "Review Staged Proposal" }
+      { "command": "draftsync.start", "category": "Unsaved", "title": "Start" },
+      { "command": "draftsync.stop", "category": "Unsaved", "title": "Stop" },
+      { "command": "draftsync.copySocket", "category": "Unsaved", "title": "Copy Socket" },
+      { "command": "draftsync.review", "category": "Unsaved", "title": "Review Staged Proposal" }
     ]
   }
 }

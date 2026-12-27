@@ -162,7 +162,7 @@ class Client {
         return [modified, original, modified];
       });
       const count = resources.length === 1 ? '1 file' : `${resources.length} files`;
-      await commands.executeCommand('vscode.changes', `Draftsync · ${count} · Read-only snapshot`, resources);
+      await commands.executeCommand('vscode.changes', `Unsaved · ${count} · Read-only snapshot`, resources);
       checkedCapture(); // Typing or a newer proposal may race the asynchronous command.
       return proposal.changes.map(change => change.path);
     }
@@ -206,35 +206,35 @@ class Client {
 function activate(context) {
   const status = window.createStatusBarItem(vscode.StatusBarAlignment.Left);
   status.command = 'draftsync.copySocket';
-  status.text = 'Draftsync';
+  status.text = 'Unsaved';
   const client = new Client(message => {
     if (message.event === 'ready') {
-      status.tooltip = `Copy Draftsync socket — ${message.socket}`;
+      status.tooltip = `Copy Unsaved socket — ${message.socket}`;
       status.show();
     } else if (message.event === 'proposal') {
       const targets = message.changes?.map(change => change.path).join(', ') || message.path;
-      window.showInformationMessage(`Draftsync staged ${targets}. Use Draftsync: Review Staged Proposal.`);
+      window.showInformationMessage(`Unsaved staged ${targets}. Use Unsaved: Review Staged Proposal.`);
     } else {
       status.hide();
-      window.showErrorMessage(`Draftsync — ${message.error}`);
+      window.showErrorMessage(`Unsaved — ${message.error}`);
     }
   });
   context.subscriptions.push(client, status);
   function command(name, handler) {
     context.subscriptions.push(commands.registerCommand('draftsync.' + name, async () => {
       try { await handler(); }
-      catch (error) { window.showErrorMessage(`Draftsync — ${error.message}`); }
+      catch (error) { window.showErrorMessage(`Unsaved — ${error.message}`); }
     }));
   }
   command('start', async () => {
     const config = await window.showInputBox({
-      title: 'Start Draftsync', prompt: 'Absolute path to a trusted config outside this folder',
+      title: 'Start Unsaved', prompt: 'Absolute path to a trusted config outside this folder',
     });
     if (config) client.start(config);
   });
   command('stop', () => { status.hide(); return client.stop(); });
   command('copySocket', () => {
-    if (!client.socket) throw new Error('Start Draftsync first');
+    if (!client.socket) throw new Error('Start Unsaved first');
     return vscode.env.clipboard.writeText(client.socket);
   });
   command('review', () => client.review());

@@ -6,7 +6,7 @@ for _, name in ipairs({ "Start", "Stop", "Review", "Apply" }) do
   vim.api.nvim_create_user_command("Draftsync" .. name, function(args)
     local client = require("draftsync")
     local ok, err = pcall(client[name:lower()], args.fargs[1])
-    if not ok then vim.notify("Draftsync · " .. client.error_message(err), vim.log.levels.ERROR) end
+    if not ok then vim.notify("Unsaved · " .. client.error_message(err), vim.log.levels.ERROR) end
   end, options)
 end
 vim.api.nvim_create_autocmd("VimLeavePre", {
