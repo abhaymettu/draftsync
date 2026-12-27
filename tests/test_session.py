@@ -146,6 +146,46 @@ except PermissionError:
         with self.assertRaisesRegex(ValueError, "changed during capture"):
             await self.session.snapshot()
 
+    async def test_typing_during_candidate_validation(self):
+        # A successful candidate can itself go stale while the check runs.
+        self.config["command"] = [
+            "python3",
+            "-c",
+            "import time; time.sleep(.2); print(open('src').read(), end='')",
+        ]
+        base = await self.session.snapshot()
+        req = {
+            "op": "propose",
+            "revision": base.revision,
+            "path": "src",
+            "text": "ONE\ntwo\nthree\n",
+        }
+        for typing, expected in [
+            ("one\ntwo\nTHREE\n", "staged"),
+            ("unrelated first line\ntwo\nTHREE\n", "conflict"),
+        ]:
+            self.editor.events.clear()
+            task = asyncio.create_task(self.session.dispatch(req))
+            async with asyncio.timeout(5):
+                while self.session.worker.active is None:
+                    if task.done():
+                        self.fail(str(task.result()))
+                    await asyncio.sleep(0.005)
+            initial = self.session.worker.active
+            self.editor.edit(typing)
+            result = await task
+            self.assertEqual(result["status"], expected)
+            if expected == "staged":
+                self.assertNotEqual(initial, result["revision"])
+                self.assertEqual(result["output"], "ONE\ntwo\nTHREE\n")
+                self.assertEqual(
+                    [e["text"] for e in self.editor.events], [result["output"]]
+                )
+            else:
+                self.assertIsNone(self.session.staged)
+                self.assertEqual(self.editor.events, [])
+            self.assertEqual(self.editor.buffers["src"]["text"], typing)
+
     async def test_invalid_aliases(self):
         (self.root / "alias").symlink_to(self.root)
         os.link(self.root / "fixture", self.root / "link")
