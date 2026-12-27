@@ -47,6 +47,16 @@ async function run() {
     fs.writeFileSync(marker('stopped'), '');
     process.exit(0);
   });
+  const changes = names.slice(1).map(path => ({
+    path, text: changed[path].text.replace('VS-', '🌙-'), version: changed[path].version,
+  }));
+  send({ event: 'proposal', changes, token: 'multi' });
+  while (!fs.existsSync(marker('recapture'))) await delay(10);
+  const after = (await request(7, paths)).buffers;
+  assert.notEqual(after[names[0]].version, changed[names[0]].version);
+  for (const target of names.slice(1)) assert.deepEqual(after[target], changed[target]);
+  fs.writeFileSync(marker('recaptured'), '');
+  while (!fs.existsSync(marker('single'))) await delay(10);
   send({ event: 'proposal', path: name, text: initial[name].replace('VS-X', 'VS-Z'),
     version: buffers[name].version, token: 'stale' });
   await delay(30000);

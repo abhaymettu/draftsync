@@ -22,7 +22,7 @@ end
 
 -- Neovim strings can contain invalid bytes. JSON encoders can silently replace
 -- these, so reject them before encoding.
-local function validate(text)
+function M.validate(text)
   assert(type(text) == "string" and text:sub(1, 3) ~= "\239\187\191"
     and not text:find("%z"), "expected plain UTF-8 without BOM or NUL")
   local pos = 1
@@ -52,7 +52,7 @@ local function read(buf)
     eol = api.nvim_buf_call(buf, function() return vim.fn.wordcount().bytes > 0 end)
   end
   local text = table.concat(lines, sep) .. (eol and sep or "")
-  validate(text)
+  M.validate(text)
   return {
     text = text,
     version = table.concat({identity(buf), api.nvim_buf_get_changedtick(buf),
@@ -88,8 +88,14 @@ function M.capture(root, paths)
   return result, opened
 end
 
+function M.versions(current)
+  local versions = vim.empty_dict()
+  for path, entry in pairs(current) do versions[path] = entry.version end
+  return versions
+end
+
 function M.replacement(buf, text)
-  validate(text)
+  M.validate(text)
   local sep = vim.bo[buf].fileformat == "dos" and "\r\n" or "\n"
   -- Keep this a single undoable text edit. Neovim does not undo option
   -- changes, so leave a line-ending conversion staged for manual review.
@@ -108,9 +114,7 @@ function M.apply(root, request, proposal)
     and request.text == proposal.text and request.versions[request.path] == proposal.version,
     "no matching reviewed proposal")
   local current, opened = M.capture(root, request.paths)
-  local versions = vim.empty_dict()
-  for path, entry in pairs(current) do versions[path] = entry.version end
-  assert(vim.deep_equal(versions, request.versions), "open buffers changed, rerun before applying")
+  assert(vim.deep_equal(M.versions(current), request.versions), "open buffers changed, rerun before applying")
   local buf = assert(opened[request.path], "target is no longer loaded")
   assert(vim.bo[buf].modifiable and not vim.bo[buf].readonly, "target is read-only")
   local lines = M.replacement(buf, request.text)

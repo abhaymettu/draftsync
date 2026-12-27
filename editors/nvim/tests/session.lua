@@ -83,6 +83,10 @@ local ok, result = pcall(vim.wait, 1000 * tonumber(vim.env.DRAFTSYNC_TEST_TIMEOU
     publish("edited-" .. edits .. ".json", texts)
   end
   if take("snapshot") then publish("buffers.json", snapshot()) end
+  if take("review") then
+    local reviewed, paths = pcall(draftsync.review)
+    publish("reviewed.json", reviewed and { paths = paths } or { error = draftsync.error_message(paths) })
+  end
   if take("apply") then
     draftsync.review()
     draftsync.apply()

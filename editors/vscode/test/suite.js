@@ -65,6 +65,13 @@ async function session() {
         fs.unlinkSync(marker('snapshot'));
         publish('buffers.json', snapshot());
       }
+      if (fs.existsSync(marker('review'))) {
+        fs.unlinkSync(marker('review'));
+        let result;
+        try { result = { paths: await client.review() }; }
+        catch (error) { result = { error: error.message }; }
+        publish('reviewed.json', result);
+      }
       await delay(10);
     }
     throw new Error('Timed out waiting for stop');
@@ -133,7 +140,39 @@ async function selfTest() {
     const changed = initial[one].replace('VS-X', 'VS-X2');
     await edit({ [one]: changed });
     fs.writeFileSync(path.join(tmp, 'continue'), '');
-    await until(() => proposal);
+    await until(() => proposal?.token === 'multi');
+    assert.deepEqual(await client.review(), [one, two]);
+    const virtual = () => workspace.textDocuments.filter(doc => doc.uri.scheme === 'draftsync');
+    await until(() => virtual().length === 4);
+    for (const change of proposal.changes) {
+      const panes = virtual().filter(doc => doc.uri.path === '/' + change.path);
+      const source = opened.get(change.path);
+      assert.deepEqual(panes.map(doc => doc.getText()).sort(), [source.getText(), change.text].sort());
+      assert.ok(panes.every(doc => !doc.isDirty));
+    }
+    const reviewed = snapshot();
+    assert.deepEqual(reviewed, { ...initial, [one]: changed });
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await until(() => virtual().length === 0);
+    // A newer proposal can arrive while the native Changes view is opening.
+    const pending = client.review();
+    client.stage({ ...proposal, token: 'superseding' });
+    await assert.rejects(pending, /expired/);
+    await until(() => virtual().length === 4);
+    await edit({ [go]: '// new input\n' + initial[go] });
+    fs.writeFileSync(path.join(tmp, 'recapture'), '');
+    await until(() => fs.existsSync(path.join(tmp, 'recaptured')));
+    await assert.rejects(client.review(), /multi_test.go changed/);
+    await edit({ [two]: 'typed' });
+    await assert.rejects(client.review(), /tmpl2.tmpl changed/);
+    assert.equal(opened.get(two).getText(), 'typed');
+    await edit({ [two]: initial[two] });
+    await assert.rejects(client.review(), /tmpl2.tmpl changed/);
+    assert.equal(virtual().length, 4);
+    await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
+    await until(() => virtual().length === 0);
+    fs.writeFileSync(path.join(tmp, 'single'), '');
+    await until(() => proposal.token === 'stale');
     assert.equal(proposal.path, one);
     assert.equal(opened.get(one).getText(), changed);
     await client.review();

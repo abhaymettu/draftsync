@@ -23,6 +23,21 @@ assert os.environ["DRAFTSYNC_EDITOR"] == "nvim"
 paths = ["alpha", "β", "absent"]
 send(event="ready", socket="test.sock")
 assert request("capture", paths=["absent"])["buffers"] == {}
+captured = request("capture", paths=paths)["buffers"]
+send(
+    event="proposal",
+    token="multi",
+    changes=[
+        dict(path="alpha", text="proposed 🌙\r\n", version=captured["alpha"]["version"]),
+        dict(path="β", text="new β\n", version=captured["β"]["version"]),
+    ],
+)
+# The client must not send an acceptance or change either target.
+after = request("capture", paths=paths)["buffers"]
+assert after["alpha"] == captured["alpha"]
+assert after["β"]["text"] == captured["β"]["text"]
+assert after["β"]["version"] != captured["β"]["version"]
+send(event="recaptured")
 for case in ("unsolicited", "busy", "different", "edited", "opened", "closed", "ok"):
     buffers = request("capture", paths=paths)["buffers"]
     assert set(buffers) == {"alpha", "β"}, buffers

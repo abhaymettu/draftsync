@@ -14,12 +14,35 @@ local function send(s, message)
   assert(vim.fn.chansend(s.job, vim.json.encode(message) .. "\n") > 0, "host closed stdin")
 end
 
+local function stage(s, proposal)
+  assert(s.capture and type(proposal.token) == "string" and proposal.token ~= "", "unexpected proposal")
+  local changes = proposal.changes
+  if changes ~= nil then
+    assert(vim.islist(changes) and #changes > 0 and proposal.path == nil
+      and proposal.text == nil and proposal.version == nil, "invalid change list")
+  else
+    changes = { proposal }
+  end
+  local paths, seen = {}, {}
+  for i, change in ipairs(changes) do
+    local path = change.path
+    assert(s.capture.versions[path] and not seen[path] and type(change.version) == "string"
+      and change.version ~= "", "unexpected proposal target")
+    buffers.validate(change.text)
+    paths[i], seen[path] = path, true
+  end
+  -- Freeze the last capture before staging. Later host requests may observe
+  -- different open buffers, even if all proposed files stay unchanged.
+  s.proposal, s.baseline, s.review = proposal, s.capture, nil
+  report("Proposal for " .. table.concat(paths, ", ") .. " · :DraftsyncReview")
+end
+
 local function receive(s, message)
   if message.id ~= nil then
     local ok, response = pcall(function()
       if message.op == "capture" then
         local captured = buffers.capture(s.root, message.paths)
-        s.paths = message.paths
+        s.capture = { paths = message.paths, versions = buffers.versions(captured) }
         return { buffers = captured }
       end
       assert(message.op == "apply", "unknown host operation")
@@ -45,10 +68,7 @@ local function receive(s, message)
   if message.event == "ready" then
     report("Ready at " .. message.socket)
   elseif message.event == "proposal" then
-    assert(type(message.token) == "string" and message.token ~= ""
-      and vim.tbl_contains(s.paths or {}, message.path), "unexpected proposal")
-    s.proposal, s.review = message, nil
-    report("Proposal for " .. message.path .. " · :DraftsyncReview")
+    stage(s, message)
   elseif message.error or message.message then
     if message.event == "error" then s.accepted = nil end
     report(tostring(message.error or message.message), vim.log.levels.WARN)
@@ -121,15 +141,42 @@ end
 function M.review()
   local s = assert(session, "start with :DraftsyncStart /absolute/config")
   local p = assert(s.proposal, "no proposal to review")
-  local current, opened = buffers.capture(s.root, { p.path })
-  assert(current[p.path] and current[p.path].version == p.version,
-    "target changed, request a new proposal")
-  buffers.replacement(opened[p.path], p.text)
-  local diff = (vim.text and vim.text.diff or vim.diff)(current[p.path].text, p.text, { ctxlen = 3 })
-  assert(diff ~= "", "proposal contains no changes")
-  local lines = { "--- " .. p.path .. " (buffer)", "+++ " .. p.path .. " (proposed)" }
-  vim.list_extend(lines, vim.split(diff, "\n", { plain = true }))
-  lines[#lines + 1] = ":DraftsyncApply accepts this change without saving · :q closes review"
+  local baseline, changes = s.baseline, p.changes or { p }
+  local function snapshot()
+    local current, opened = buffers.capture(s.root, p.changes and baseline.paths or { p.path })
+    for _, change in ipairs(changes) do
+      local entry = current[change.path]
+      assert(entry and entry.version == change.version, change.path .. " changed, request a new proposal")
+    end
+    if p.changes then
+      for _, path in ipairs(baseline.paths) do
+        local version = current[path] and current[path].version
+        assert(version == baseline.versions[path], path .. " changed, request a new proposal")
+      end
+    end
+    return current, opened
+  end
+  local current, opened = snapshot()
+  local paths, lines = {}, {}
+  if p.changes then
+    local count = #changes == 1 and "1 file" or #changes .. " files"
+    lines[1] = "Read-only snapshot · " .. count .. " · :q closes review"
+  else
+    buffers.replacement(opened[p.path], p.text)
+  end
+  local diff = vim.text and vim.text.diff or vim.diff
+  for i, change in ipairs(changes) do
+    local path = change.path
+    paths[i] = path
+    local patch = diff(current[path].text, change.text, { ctxlen = 3 })
+    assert(p.changes or patch ~= "", "proposal contains no changes")
+    lines[#lines + 1] = "--- " .. path .. " (buffer)"
+    lines[#lines + 1] = "+++ " .. path .. " (proposed)"
+    vim.list_extend(lines, vim.split(patch == "" and "(unchanged)\n" or patch, "\n", { plain = true }))
+  end
+  if not p.changes then
+    lines[#lines + 1] = ":DraftsyncApply accepts this change without saving · :q closes review"
+  end
   local buf = api.nvim_create_buf(false, true)
   vim.bo[buf].bufhidden = "wipe"
   vim.bo[buf].modeline = false
@@ -140,11 +187,20 @@ function M.review()
   vim.wo[win].foldenable = false
   vim.wo[win].conceallevel = 0
   vim.bo[buf].syntax = "diff"
-  s.review = { buf = buf, tick = tick, proposal = p, paths = s.paths }
+  -- Opening a split can run user autocommands. Never approve a multi-file
+  -- snapshot, and don't acknowledge a race during display as a fresh review.
+  assert(session == s and s.proposal == p, "proposal expired")
+  if p.changes then
+    snapshot()
+  else
+    s.review = { buf = buf, tick = tick, proposal = p, paths = baseline.paths }
+  end
+  return paths
 end
 
 function M.apply()
   local s = assert(session, "host is not running")
+  assert(not (s.proposal and s.proposal.changes), "multi-file proposals are read-only")
   local review = s.review
   assert(review and review.proposal == s.proposal and api.nvim_get_current_buf() == review.buf
     and api.nvim_buf_get_changedtick(review.buf) == review.tick,

@@ -102,7 +102,36 @@ refuses_local_host(root)
 
 local done, failure, absent
 local function observe(event)
-  if event.event == "proposal" then
+  if event.token == "multi" then
+    assert(vim.deep_equal(draftsync.review(), { "alpha", "β" }))
+    assert(vim.bo.buftype == "nofile" and not vim.bo.modifiable and not vim.bo.modeline)
+    local review = table.concat(api.nvim_buf_get_lines(0, 0, -1, true), "\n")
+    for _, expected in ipairs({ "Read-only", "--- alpha", "+++ alpha", "-unsaved 🌙", "+proposed 🌙",
+        "--- β", "+++ β", "-clean", "+new β", "No newline at end of file" }) do
+      assert(review:find(expected, 1, true), review)
+    end
+    assert(not review:find("DraftsyncApply"))
+    refuses(draftsync.apply)
+    vim.cmd.close()
+    -- A newly loaded non-target also invalidates the shared snapshot.
+    local extra = load("absent")
+    refuses(draftsync.review)
+    api.nvim_buf_delete(extra, { force = true })
+    -- Simulate another plugin editing the second target as the split opens.
+    api.nvim_create_autocmd("BufWinEnter", {
+      once = true, callback = function() replace(beta, "typed") end,
+    })
+    refuses(draftsync.review)
+    refuses(draftsync.apply)
+    vim.cmd.close()
+    assert(one("β").text == "typed" and one("alpha").text == "unsaved 🌙\r\n")
+    refuses(draftsync.review)
+    replace(beta, "clean")
+    refuses(draftsync.review)
+  elseif event.event == "recaptured" then
+    refuses(draftsync.review)
+    refuses(draftsync.apply)
+  elseif event.event == "proposal" then
     refuses(draftsync.apply)
     vim.cmd.DraftsyncReview()
     assert(vim.bo.buftype == "nofile" and not vim.bo.modifiable and not vim.bo.modeline)
