@@ -1,13 +1,17 @@
-"""Single-flight, session-scoped worker transport. Cancellation drains to a barrier."""
+"""One in-flight revision. A disconnected worker never retains a usable base."""
 
 import asyncio
-import base64
-import json
-from pathlib import Path
 import re
+import secrets
 import sys
+from pathlib import Path
 
-from .model import LINE_LIMIT, line
+from .model import digest, line
+from .wire import encode, pack, size, unpack
+
+
+class Disconnected(ConnectionError):
+    pass
 
 
 class Worker:
@@ -22,34 +26,40 @@ class Worker:
                 "-T",
                 "-oBatchMode=yes",
                 "-oClearAllForwardings=yes",
+                "-oConnectTimeout=10",
+                "-oServerAliveInterval=5",
+                "-oServerAliveCountMax=2",
                 remote,
-                "draftsync worker",
+                "draftsync worker --protocol 2",
             ]
         else:
             self.command = [sys.executable, "-m", "draftsync", "worker"]
         self.proc = None
-        self.known = set()
+        self.previous = {}
         self.active = None
         self.lock = asyncio.Lock()
         self.transfer = {}
 
     async def close(self):
         proc, self.proc = self.proc, None
-        self.known.clear()
+        self.previous = {}
         self.active = None
         if proc:
             proc.stdin.close()
             try:
-                await asyncio.wait_for(proc.wait(), 2)
+                await asyncio.wait_for(proc.communicate(), 2)
             except TimeoutError:
-                proc.kill()
-                await proc.wait()
+                if proc.returncode is None:
+                    proc.kill()
+                await proc.communicate()
 
     async def receive(self):
-        raw = await self.proc.stdout.readline()
-        if not raw:
-            raise RuntimeError("worker disconnected")
-        result = json.loads(raw)
+        read = self.proc.stdout.readexactly
+        n = size(await read(4))
+        result, payload = unpack(await read(n))
+        self.transfer["response_bytes"] += n + 4
+        if payload:
+            raise ValueError("unexpected worker payload")
         if "error" in result:
             raise RuntimeError(result["error"])
         return result
@@ -57,6 +67,7 @@ class Worker:
     async def run(self, snap):
         async with self.lock:
             self.transfer = {}
+            drained = False
             try:
                 timeout = int(self.config.get("timeout", 120))
                 async with asyncio.timeout(timeout + 15):
@@ -66,25 +77,18 @@ class Worker:
                             cwd=Path(__file__).resolve().parent.parent,
                             stdin=asyncio.subprocess.PIPE,
                             stdout=asyncio.subprocess.PIPE,
-                            limit=LINE_LIMIT,
                         )
-                    blobs = {
-                        snap.manifest[p]: data
-                        for p, data in snap.files.items()
-                        if data is not None and snap.manifest[p] not in self.known
-                    }
-                    raw = line(
+                    raw, content = encode(
+                        snap,
+                        self.previous,
                         dict(
-                            revision=snap.revision,
-                            manifest=snap.manifest,
-                            blobs={
-                                k: base64.b64encode(v).decode()
-                                for k, v in blobs.items()
-                            },
                             command=self.config["command"],
                             timeout=timeout,
                             go_root=self.config.get("go_root"),
-                        )
+                        ),
+                    )
+                    self.transfer = dict(
+                        content_bytes=content, request_bytes=len(raw), response_bytes=0
                     )
                     self.proc.stdin.write(raw)
                     await self.proc.stdin.drain()
@@ -92,38 +96,41 @@ class Worker:
                     if started.get("started") != snap.revision:
                         raise RuntimeError("worker started wrong revision")
                     self.active = snap.revision
-                    self.known = set(started["known"])
-                    self.transfer = dict(
-                        content_bytes=sum(map(len, blobs.values())),
-                        request_bytes=len(raw),
-                    )
+                    self.previous = snap.files
                     try:
                         result = await self.receive()
                     except asyncio.CancelledError:
-                        # The result may already be in flight. Consume through a unique
-                        # barrier before letting another job reuse this channel.
-                        import secrets
-
-                        marker = secrets.token_hex(16)
-                        async with asyncio.timeout(3):
-                            self.proc.stdin.write(line({"cancel": marker}))
-                            await self.proc.stdin.drain()
-                            while (await self.receive()).get("cancelled") != marker:
-                                pass
-                        self.active = None
+                        drained = await self.cancel()
                         raise
-                    if (
-                        result["revision"] != snap.revision
-                        or result["manifest"] != snap.manifest
-                    ):
+                    if result["revision"] != snap.revision or result.pop(
+                        "tree"
+                    ) != digest(line(snap.manifest)):
                         raise RuntimeError("wrong revision or materialized inputs")
-                    return dict(result, **self.transfer)
+                    return dict(result, manifest=snap.manifest, **self.transfer)
             except asyncio.CancelledError:
-                if self.active is not None or not self.transfer:
+                if not drained:
                     await self.close()
                 raise
+            except (asyncio.IncompleteReadError, ConnectionError) as exc:
+                await self.close()
+                raise Disconnected("worker disconnected, result unknown") from exc
             except BaseException:
                 await self.close()
                 raise
             finally:
                 self.active = None
+
+    async def cancel(self):
+        # Drain any late result through a unique barrier, or discard this session.
+
+        marker = secrets.token_hex(16)
+        try:
+            async with asyncio.timeout(3):
+                self.proc.stdin.write(pack({"cancel": marker}))
+                await self.proc.stdin.drain()
+                while (await self.receive()).get("cancelled") != marker:
+                    pass
+            self.active = None
+            return True
+        except Exception:
+            return False

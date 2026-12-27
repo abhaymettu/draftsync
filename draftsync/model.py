@@ -89,9 +89,9 @@ class Snapshot:
             digest(line([context, manifest, versions])), files, manifest, versions
         )
 
-    def candidate(self, name, text):
+    def candidate(self, changes):
         return self.create(
-            {**self.files, name: utf8(text)},
+            {**self.files, **{p: utf8(text) for p, text in changes.items()}},
             self.versions,
             [self.revision, "candidate"],
         )
@@ -109,6 +109,13 @@ def check_inputs(config):
         raise ValueError("share and required must be nonempty path lists")
     if len({validate(p) for p in paths}) != len(paths):
         raise ValueError("duplicate path")
+    excluded = config.get("exclude", [])
+    if not isinstance(excluded, list):
+        raise ValueError("exclude must be a list of exact paths")
+    if set(map(validate, excluded)).intersection(paths):
+        raise ValueError("an excluded file is in the shared set")
+    if not isinstance(config.get("reconnect", False), bool):
+        raise ValueError("reconnect must be boolean")
     missing = set(map(validate, required)) - set(paths)
     if missing:
         raise ValueError("incomplete input (not shared): " + ", ".join(sorted(missing)))
@@ -167,8 +174,10 @@ def reconcile(old, latest, replacement):
     if old is None or latest is None:
         return None
     proposed = utf8(replacement)
-    if old == latest:
+    if old == latest or proposed == latest:
         return replacement
+    if old == proposed:
+        return latest.decode()
     with tempfile.TemporaryDirectory() as folder:
         for name, data in zip(("current", "base", "proposal"), (latest, old, proposed)):
             (Path(folder) / name).write_bytes(data)

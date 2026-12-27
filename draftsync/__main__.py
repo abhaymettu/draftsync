@@ -26,10 +26,15 @@ def main():
     parser.add_argument("--socket", default=os.getenv("DRAFTSYNC_SOCKET"))
     commands = parser.add_subparsers(dest="op", required=True)
     commands.add_parser("host", help="editor bridge over stdio").add_argument("config")
-    commands.add_parser("worker", help="isolated Linux execution over stdio")
+    commands.add_parser(
+        "worker", help="isolated Linux execution over stdio"
+    ).add_argument("--protocol", choices=["2"], default="2")
     for name in ("snapshot", "status", "cancel"):
         commands.add_parser(name)
     commands.add_parser("run").add_argument("--revision")
+    commands.add_parser(
+        "patch", help="test a JSON list of replacements from stdin"
+    ).add_argument("revision")
     for name in ("read", "propose"):
         sub = commands.add_parser(
             name,
@@ -53,7 +58,10 @@ def main():
                 parser.error("set DRAFTSYNC_SOCKET or pass --socket from the editor")
             address = args.socket
             del args.socket
-            if args.op == "propose":
+            if args.op == "patch":
+                args.op = "propose"
+                args.changes = json.load(sys.stdin)
+            elif args.op == "propose":
                 args.text = sys.stdin.buffer.read().decode()
             result = call(address, vars(args))
             sys.stdout.buffer.write(line(result))

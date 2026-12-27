@@ -49,6 +49,7 @@ class Cases(unittest.IsolatedAsyncioTestCase):
             "required": ["src", "fixture"],
             "command": [
                 "python3",
+                "-S",
                 "-c",
                 "print(open('src').read(),open('fixture').read())",
             ],
@@ -93,6 +94,7 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         other.write_bytes(b"private")
         self.config["command"] = [
             "python3",
+            "-S",
             "-c",
             f"""
 import subprocess, pathlib
@@ -111,7 +113,7 @@ except PermissionError:
         self.assertNotIn("private", result["output"])
 
     async def test_cancel_and_delayed_result(self):
-        self.config["command"] = ["python3", "-c", "import time; time.sleep(.25)"]
+        self.config["command"] = ["python3", "-S", "-c", "import time; time.sleep(.25)"]
         for cancel in (True, False):
             task = asyncio.create_task(self.run_job())
             async with asyncio.timeout(5):
@@ -161,6 +163,7 @@ except PermissionError:
         # A successful candidate can itself go stale while the check runs.
         self.config["command"] = [
             "python3",
+            "-S",
             "-c",
             "import time; time.sleep(.2); print(open('src').read(), end='')",
         ]

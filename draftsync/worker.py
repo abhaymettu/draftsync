@@ -1,7 +1,5 @@
 """One private, ephemeral content store per editor connection."""
 
-import base64
-import json
 import os
 import select
 import signal
@@ -11,15 +9,16 @@ import tempfile
 import time
 from pathlib import Path
 
-from .model import LINE_LIMIT, MAX_BYTES, digest, line, validate
+from .model import digest, line
+from .wire import pack, restore, size, unpack
 
 
 def send(**message):
-    sys.stdout.buffer.write(line(message))
+    sys.stdout.buffer.write(pack(message))
     sys.stdout.buffer.flush()
 
 
-def execute(root, scratch, job, job_cache):
+def execute(root, scratch, job):
     env = dict(
         PATH=os.defpath,
         HOME=str(scratch),
@@ -51,7 +50,7 @@ def execute(root, scratch, job, job_cache):
     )
     output = bytearray()
     try:
-        send(started=job["revision"], known=list(job_cache))
+        send(started=job["revision"])
         deadline = time.monotonic() + job["timeout"]
         while True:
             if time.monotonic() > deadline:
@@ -79,33 +78,15 @@ def execute(root, scratch, job, job_cache):
         proc.stdout.close()
 
 
-def run(job, cache):
-    manifest = job["manifest"]
-    for key, encoded in job["blobs"].items():
-        data = base64.b64decode(encoded, validate=True)
-        if key != digest(data):
-            raise ValueError("content hash mismatch")
-        cache[key] = data
-    # Keep the current revision plus recently used bytes, never across sessions.
-    for key in manifest.values():
-        if key is not None:
-            cache[key] = cache.pop(key)
-    size = sum(map(len, cache.values()))
-    while size > 2 * MAX_BYTES:
-        size -= len(cache.pop(next(iter(cache))))
+def run(job, files, manifest):
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder) / "tree"
         scratch = Path(folder) / "work"
         root.mkdir()
         scratch.mkdir()
-        size = 0
-        for name, key in manifest.items():
-            target = root / validate(name)
-            if key is not None:
-                data = cache[key]
-                size += len(data)
-                if size > MAX_BYTES:
-                    raise ValueError("revision too large")
+        for name, data in files.items():
+            if data is not None:
+                target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
         actual = {
@@ -116,26 +97,32 @@ def run(job, cache):
             raise ValueError("materialization mismatch")
         return dict(
             revision=job["revision"],
-            manifest=actual,
-            **execute(root, scratch, job, cache),
+            tree=digest(line(actual)),
+            **execute(root, scratch, job),
         )
 
 
 def worker():
-    while True:
-        cache = {}
-        while raw := sys.stdin.buffer.readline(LINE_LIMIT):
-            try:
-                job = json.loads(raw)
-                if "cancel" in job:
-                    send(cancelled=job["cancel"])
-                else:
-                    send(**run(job, cache))
-            except InterruptedError:
-                # The next line is the cancellation barrier, or EOF on disconnect.
+    files = {}
+    # The client waits for started before sending a cancellation frame.
+    stream = sys.stdin.buffer
+    while header := stream.read(4):
+        try:
+            job, payload = unpack(stream.read(size(header)))
+            if "cancel" in job:
+                send(cancelled=job["cancel"])
                 continue
-            except Exception as exc:
-                send(error=str(exc))
-                break
-        else:
+            if not files:
+                settings = job["settings"]
+            files, manifest = restore(job, payload, files)
+            send(**run(dict(settings, revision=job["revision"]), files, manifest))
+        except InterruptedError:
+            # Next frame is the cancellation barrier, or EOF on disconnect.
+            continue
+        except Exception as exc:
+            send(error=str(exc))
             return
+
+
+if __name__ == "__main__":
+    worker()

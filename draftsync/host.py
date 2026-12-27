@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 from .model import LINE_LIMIT, capture, check_inputs, line, reconcile
-from .transport import Worker
+from .transport import Disconnected, Worker
 
 
 class Editor:
@@ -91,7 +91,16 @@ class Session:
             raise ValueError("session busy")
         self.task = asyncio.current_task()
         try:
-            return await self.perform(req)
+            try:
+                return await self.perform(req)
+            except Disconnected:
+                if self.config.get("reconnect") is not True:
+                    raise
+                # Result unknown. A replayable job may have completed. Pin checks,
+                # capture and proposal merges must all be repeated after a cut.
+                lost = self.worker.transfer
+                result = await self.perform(req)
+                return dict(result, disconnected=lost)
         finally:
             self.task = None
 
@@ -134,38 +143,82 @@ class Session:
     async def propose(self, req):
         self.staged = None
         base = self.lookup(req["revision"])
-        path = req["path"]
-        if path not in base.versions:
-            raise ValueError("proposals require an open text document")
+        multi = "changes" in req
+        if multi and ("path" in req or "text" in req):
+            raise ValueError("choose a change list or a single replacement")
+        edits = req["changes"] if multi else [req]
+        if not isinstance(edits, list) or not edits:
+            raise ValueError("expected a nonempty list of replacements")
+        proposals = {}
+        for change in edits:
+            path = change["path"]
+            if path in proposals:
+                raise ValueError("duplicate proposal path")
+            if path not in base.versions:
+                raise ValueError("proposals require an open text document")
+            proposals[path] = change["text"]
+        attempts = []
         for _ in range(3):
             latest = await self.snapshot()
-            if path not in latest.versions:
-                return dict(status="closed", observed=latest.revision)
-            merged = reconcile(base.files[path], latest.files[path], req["text"])
-            if merged is None:
+            closed = sorted(proposals.keys() - latest.versions.keys())
+            if closed:
                 return dict(
-                    status="conflict", base=base.revision, observed=latest.revision
+                    status="closed",
+                    paths=closed,
+                    observed=latest.revision,
+                    discarded=attempts,
                 )
-            if latest.files[path] == merged.encode():
-                return dict(status="unchanged", observed=latest.revision)
-            candidate = latest.candidate(path, merged)
+            merged = {
+                p: reconcile(base.files[p], latest.files[p], text)
+                for p, text in proposals.items()
+            }
+            conflicts = [p for p, text in merged.items() if text is None]
+            if conflicts:
+                return dict(
+                    status="conflict",
+                    paths=conflicts,
+                    base=base.revision,
+                    observed=latest.revision,
+                    discarded=attempts,
+                )
+            changed = {
+                p: text
+                for p, text in merged.items()
+                if latest.files[p] != text.encode()
+            }
+            if not changed:
+                return dict(
+                    status="unchanged", observed=latest.revision, discarded=attempts
+                )
+            candidate = latest.candidate(changed)
             result = await self.classify(latest, await self.worker.run(candidate))
             result.update(base=base.revision, against=latest.revision)
             if result["status"] == "superseded":
+                if _ < 2:
+                    attempts.append(result)
                 continue
             if result["status"] == "passed":
-                token = secrets.token_hex(16)
-                self.staged = token, latest, path, merged
-                self.editor.send(
-                    event="proposal",
-                    token=token,
-                    path=path,
-                    text=merged,
-                    version=latest.versions[path],
-                )
-                result.update(status="staged", text=merged)
-            return result
-        return result
+                approval = secrets.token_hex(16)
+                if multi:
+                    changes = [
+                        dict(path=p, text=t, version=latest.versions[p])
+                        for p, t in changed.items()
+                    ]
+                    self.editor.send(event="proposal", token=approval, changes=changes)
+                    result.update(status="staged", changes=changes)
+                else:
+                    text = merged[path]
+                    self.staged = approval, latest, path, text
+                    self.editor.send(
+                        event="proposal",
+                        token=approval,
+                        path=path,
+                        text=text,
+                        version=latest.versions[path],
+                    )
+                    result.update(status="staged", text=text)
+            break
+        return dict(result, discarded=attempts)
 
     def start_accept(self, token):
         if self.task or self.accepting:
