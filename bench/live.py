@@ -72,7 +72,11 @@ class Live:
                     "share": fixture["paths"],
                     "required": fixture["paths"],
                     "command": fixture["command"],
-                    "go_root": os.environ["GOROOT"],
+                    **(
+                        fixture["options"]
+                        if "options" in fixture
+                        else {"go_root": os.environ["GOROOT"]}
+                    ),
                 }
             )
         )
