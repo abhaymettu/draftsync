@@ -35,7 +35,7 @@ In the VS Code parser run, the two-file fix took **194 bytes** to send. The same
 
 ## Try the race
 
-Use Linux x86-64 or arm64 with Landlock ABI 4+, Python 3.11+, `venv` and Git. From a clean checkout, run the [scripted editor](examples/race.py) against the installed host and a real Python check.
+The editor can run on a POSIX machine and connect over SSH. The worker needs Linux x86-64 or arm64 with Landlock ABI 4+. This [local demo](examples/race.py) runs both sides on Linux. Start from a clean checkout with Python 3.11+, `venv` and Git.
 
 ```sh
 python3 -m venv .venv
@@ -53,7 +53,7 @@ python examples/race.py
 
 [Use the same example in your editor](docs/session.md) or [run a remote agent over SSH](docs/session.md#put-the-agent-or-the-build-on-another-machine). Give socket access only to trusted agents. They can read shared files and execute proposed code through the configured check before you review it.
 
-The worker needs an offline command. Sessions support up to 16 MiB of named files, UTF-8 text buffers and a fixed file list. Disk checks are optimistic. For untrusted code, use a separately isolated worker. [Full limits](docs/session.md#configure-your-own-project) · [Tests and contributor guide](AGENTS.md)
+The worker runs offline. Landlock limits file access and blocks TCP connections. Use system tools and include project dependencies in the fixed list of shared files (16 MiB total). A virtual environment under your home directory is outside the worker’s access. Open buffers must be UTF-8. Disk checks are optimistic. For untrusted code, use a separately isolated worker. [Full limits](docs/session.md#configure-your-own-project) · [Tests and contributor guide](AGENTS.md)
 
 ## License
 
