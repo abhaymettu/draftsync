@@ -78,7 +78,9 @@ class Session:
         op = req["op"]
         if op == "status":
             return dict(
-                active=self.worker.active, busy=bool(self.task or self.accepting)
+                active=self.worker.active,
+                busy=bool(self.task or self.accepting),
+                transfer=self.worker.transfer if self.worker.active else {},
             )
         if op == "cancel":
             if self.task:
@@ -194,6 +196,7 @@ class Session:
         try:
             raw = await asyncio.wait_for(reader.readline(), 10)
             if not raw:
+                writer.close()
                 return
             req = json.loads(raw)
             task = asyncio.create_task(self.dispatch(req))

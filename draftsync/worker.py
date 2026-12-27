@@ -1,6 +1,7 @@
 """One private, ephemeral content store per editor connection."""
 
 import base64
+import json
 import os
 import select
 import signal
@@ -18,7 +19,7 @@ def send(**message):
     sys.stdout.buffer.flush()
 
 
-def execute(root, scratch, job):
+def execute(root, scratch, job, job_cache):
     env = dict(
         PATH=os.defpath,
         HOME=str(scratch),
@@ -50,7 +51,7 @@ def execute(root, scratch, job):
     )
     output = bytearray()
     try:
-        send(started=job["revision"])
+        send(started=job["revision"], known=list(job_cache))
         deadline = time.monotonic() + job["timeout"]
         while True:
             if time.monotonic() > deadline:
@@ -58,7 +59,7 @@ def execute(root, scratch, job):
             readable, _, _ = select.select([sys.stdin, proc.stdout], [], [], 0.2)
             if sys.stdin in readable:
                 # A disconnected editor closes the pipe, including across ssh.
-                raise EOFError("cancelled")
+                raise InterruptedError("cancelled")
             if proc.stdout in readable:
                 chunk = os.read(proc.stdout.fileno(), 65536)
                 if not chunk:
@@ -85,10 +86,13 @@ def run(job, cache):
         if key != digest(data):
             raise ValueError("content hash mismatch")
         cache[key] = data
-    used = set(manifest.values())
-    for key in list(cache):
-        if key not in used:
-            del cache[key]
+    # Keep the current revision plus recently used bytes, never across sessions.
+    for key in manifest.values():
+        if key is not None:
+            cache[key] = cache.pop(key)
+    size = sum(map(len, cache.values()))
+    while size > 2 * MAX_BYTES:
+        size -= len(cache.pop(next(iter(cache))))
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder) / "tree"
         scratch = Path(folder) / "work"
@@ -111,20 +115,25 @@ def run(job, cache):
         if actual != manifest:
             raise ValueError("materialization mismatch")
         return dict(
-            revision=job["revision"], manifest=actual, **execute(root, scratch, job)
+            revision=job["revision"],
+            manifest=actual,
+            **execute(root, scratch, job, cache),
         )
 
 
 def worker():
-    import json
-
     while True:
         cache = {}
         while raw := sys.stdin.buffer.readline(LINE_LIMIT):
             try:
-                send(**run(json.loads(raw), cache))
-            except EOFError:
-                return
+                job = json.loads(raw)
+                if "cancel" in job:
+                    send(cancelled=job["cancel"])
+                else:
+                    send(**run(job, cache))
+            except InterruptedError:
+                # The next line is the cancellation barrier, or EOF on disconnect.
+                continue
             except Exception as exc:
                 send(error=str(exc))
                 break

@@ -1,4 +1,4 @@
-"""Single-flight, session-scoped worker transport. Cancellation discards the channel."""
+"""Single-flight, session-scoped worker transport. Cancellation drains to a barrier."""
 
 import asyncio
 import base64
@@ -31,6 +31,7 @@ class Worker:
         self.known = set()
         self.active = None
         self.lock = asyncio.Lock()
+        self.transfer = {}
 
     async def close(self):
         proc, self.proc = self.proc, None
@@ -55,6 +56,7 @@ class Worker:
 
     async def run(self, snap):
         async with self.lock:
+            self.transfer = {}
             try:
                 timeout = int(self.config.get("timeout", 120))
                 async with asyncio.timeout(timeout + 15):
@@ -86,21 +88,40 @@ class Worker:
                     )
                     self.proc.stdin.write(raw)
                     await self.proc.stdin.drain()
-                    if (await self.receive()).get("started") != snap.revision:
+                    started = await self.receive()
+                    if started.get("started") != snap.revision:
                         raise RuntimeError("worker started wrong revision")
                     self.active = snap.revision
-                    result = await self.receive()
+                    self.known = set(started["known"])
+                    self.transfer = dict(
+                        content_bytes=sum(map(len, blobs.values())),
+                        request_bytes=len(raw),
+                    )
+                    try:
+                        result = await self.receive()
+                    except asyncio.CancelledError:
+                        # The result may already be in flight. Consume through a unique
+                        # barrier before letting another job reuse this channel.
+                        import secrets
+
+                        marker = secrets.token_hex(16)
+                        async with asyncio.timeout(3):
+                            self.proc.stdin.write(line({"cancel": marker}))
+                            await self.proc.stdin.drain()
+                            while (await self.receive()).get("cancelled") != marker:
+                                pass
+                        self.active = None
+                        raise
                     if (
                         result["revision"] != snap.revision
                         or result["manifest"] != snap.manifest
                     ):
                         raise RuntimeError("wrong revision or materialized inputs")
-                    self.known = set(snap.manifest.values())
-                    return dict(
-                        result,
-                        content_bytes=sum(map(len, blobs.values())),
-                        request_bytes=len(raw),
-                    )
+                    return dict(result, **self.transfer)
+            except asyncio.CancelledError:
+                if self.active is not None or not self.transfer:
+                    await self.close()
+                raise
             except BaseException:
                 await self.close()
                 raise
