@@ -77,6 +77,10 @@ function M.start(config, observe)
     and stat.type == "file", "expected a config file outside the project")
   local host = vim.fn.exepath("draftsync")
   assert(host ~= "", "draftsync executable missing from PATH")
+  host = vim.fs.normalize(vim.fn.fnamemodify(host, ":p"), { expand_env = false })
+  local resolved = uv.fs_realpath(host)
+  assert(resolved and outside(host) and outside(resolved),
+    "choose a draftsync executable outside the project")
   local s = { root = root, observe = observe }
   local pending = {}
   -- jobstart delivers arbitrary fragments, with line breaks between entries.

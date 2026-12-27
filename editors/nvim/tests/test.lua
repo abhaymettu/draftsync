@@ -79,6 +79,27 @@ refuses(draftsync.start, "config")
 refuses(draftsync.start, root .. "/config")
 refuses(draftsync.start, tmp .. "/link")
 
+-- Reject both the PATH entry and its resolved target when either is local.
+local function refuses_local_host(dir)
+  local path = vim.env.PATH
+  vim.env.PATH = dir .. ":" .. path
+  local ok, err = pcall(draftsync.start, tmp .. "/config file")
+  vim.env.PATH = path
+  if ok then draftsync.stop() end
+  assert(not ok and tostring(err):find("executable outside the project"), tostring(err))
+end
+local local_host = root .. "/draftsync"
+write(local_host, "#!/bin/sh\nexit 1\n")
+assert(uv.fs_chmod(local_host, 448))
+refuses_local_host(root)
+refuses_local_host(".")
+vim.fn.mkdir(tmp .. "/bin")
+assert(uv.fs_symlink(local_host, tmp .. "/bin/draftsync"))
+refuses_local_host(tmp .. "/bin")
+assert(uv.fs_unlink(local_host))
+assert(uv.fs_symlink(tmp .. "/draftsync", local_host))
+refuses_local_host(root)
+
 local done, failure, absent
 local function observe(event)
   if event.event == "proposal" then
