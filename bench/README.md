@@ -1,5 +1,7 @@
 # Does Go see the same files as the editor?
 
+For remote builds with Tomli and python-qrcode, see the [SSH runs](remote.md).
+
 From the repository root on Linux with Python 3.11+, Git and Go on PATH, run
 
 ```sh
@@ -87,6 +89,8 @@ python3 -m bench.rival out/vscode-trace.json --runs out/vscode-runs.json
 Each editor should report `cancelled`, `passed`, `superseded`, `failed`, `staged`, `conflict`. Each replay should report six matched events and no missing byte counts. Use `--editor nvim` or `--editor vscode` on the live command to run one editor. The output directory contains the exact test inputs and results. Use only these disposable files.
 
 ## Recorded comparison
+
+These traces and byte counts are from v0.1.0. For the compressed worker protocol and current measurements, see the [remote comparison](remote.md).
 
 [VS Code](recorded/vscode-trace.json) and [Neovim](recorded/nvim-trace.json) edited the same paths in one disposable tree in succession. Both runs included a hidden document. VS Code changed the outputs to X and Y. Neovim used NV-X and NV-Y. During an active run the first output changed to X2. The next check failed. The agent adjusted the assertion against its earlier snapshot while another edit added a comment to that same source file. The merged candidate passed. Neovim accepted the reviewed buffer, VS Code left it staged. Competing edits to the same assertion gave a conflict. Saved files were unchanged.
 

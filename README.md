@@ -1,46 +1,37 @@
 # Draftsync
 
-Change a Go test and two templates without saving. The test on disk still passes. Give the compiler all three edits and the test fails. The running program still opens both old templates.
+You’re changing a parser and its test data across three unsaved tabs. Your agent runs the tests over SSH. Halfway through, you change the input from days to hours. The tests pass. Which version worked?
 
-Draftsync lets a remote agent test the unsaved files in VS Code or Neovim. Keep typing while it runs. If you change a fixture halfway through, even a successful exit can come back `superseded`.
+Draftsync gives the agent the files you choose from VS Code or Neovim. It ties each result to the exact revision the remote worker tested, even if you keep typing or the connection drops.
 
 <p>
   <picture>
     <source media="(max-width: 767px)" srcset="docs/hero-small.svg">
-    <img src="docs/hero.svg" alt="In VS Code the template changes from X to X2 while Go is running. The earlier exit 0 is superseded. The rerun on X2 fails.">
+    <img src="docs/hero.svg" alt="In VS Code the retention policy changes from days to hours during a remote Tomli run. The earlier exit 0 is superseded. The rerun on hours fails.">
   </picture>
 </p>
 
-[Recorded run](bench/recorded/vscode-runs.json) · [Connect an editor](docs/session.md) · [Replay both editors](bench/README.md)
+[See the four remote runs](bench/remote.md) · [Connect an editor](docs/session.md) · [Try the race](#try-the-race)
 
-## The first thing to try is a copy
+## The fix needs two files
 
-If you already have a native extension and an isolated checkout, copy the approved dirty buffers into it, run the command, then three-way merge the fix. Check the versions again when the result comes back.
+The lexer has to recognize `24h`. The parser has to turn it into 86,400 seconds. While the agent tests both changes, you add a comment to each file. Draftsync discards the earlier verdict, merges both changes into your newer text and runs the tests again. If either file conflicts, it holds the entire patch.
 
-The [copy comparison](bench/README.md#recorded-comparison) made the same decisions on both editor traces and sent **4,803 fewer bytes** per session. It already had the clean files. Draftsync uses the same copy-and-merge approach and supplies the editor integrations, the revision checks and a worker that can start empty.
+Both editors show the tested patch for review. **Multi-file review is read-only.** Neither editor can replace all the buffers in one guarded operation. For a single-file proposal, [Neovim](editors/nvim) can check the buffers again and apply an unsaved edit. [VS Code](editors/vscode) shows a diff.
 
-Use it when your agent lives on another machine and you want to share a handful of files for a specific command. For continuous JavaScript test feedback, [Wallaby](https://wallabyjs.com/docs/features/mcp/) also gives agents coverage, execution paths and runtime values. Draftsync runs the command you choose and returns its output.
+## When to run it remotely
 
-## What exactly passed?
+If the tests run on your laptop, a local editor runner is simpler. It was also the fastest option in these runs. For continuous JavaScript feedback, [Wallaby](https://wallabyjs.com/docs/features/mcp/) gives agents coverage, execution paths and runtime values.
 
-[Go's own test](bench/upstream/multi_test.go) reads two templates. Each calls a definition in the other. In the recorded run, both outputs and the expectation change. One output changes again while Go is running.
+When the build lives elsewhere, you can copy approved buffers into a remote checkout, compare versions when the result comes back and use Git to merge fixes. That worked too. Draftsync packages those checks with an empty worker and a small transfer for the next edit.
 
-| What Go sees | Result |
-| --- | --- |
-| Saved test and templates | Pass, old text |
-| Compiler overlay | Fail, old runtime files |
-| Three unsaved edits | Pass, new text |
-| Another edit during the run | Earlier pass superseded |
-| Rerun on the newer text | Fail |
-| Merged fix and new typing | Pass, ready to review |
+In the VS Code parser run, the two-file fix took **194 bytes** to send. The same patch took **1,064 bytes** with rsync and **6,905 bytes** saving compressed files over SSH. Whole-file saves won on the first upload and on the small input change. These are [application requests on one trace](bench/remote.md), excluding SSH and replies.
 
-The [host](draftsync/host.py) asks for every open document on an explicit list, including hidden buffers. It [checks the set twice](draftsync/model.py). Reopening a file or undoing an edit can give identical bytes a different revision. An unshared required fixture stops the run.
+## What the worker actually sees
 
-The [worker](draftsync/worker.py) materializes the approved bytes in a fresh read-only tree for the compiler and the running program. It checks each file against the manifest. The host observes the editor again before reporting a result. Every verdict belongs to a revision, even if you read it much later.
-
-A fix to one open file goes through `git merge-file` against the latest text. Draftsync tests the merged candidate before offering it. Overlap goes back for review. [Neovim](editors/nvim) checks the open buffers once more when you accept and leaves the edit unsaved. [VS Code](editors/vscode) shows a read-only diff because it cannot enforce that whole-set check during application.
-
-[Measurements and controls](bench/README.md) include an independent full copy for every completed run. These are two traces of one workload. There is no speed claim.
+1. The [host](draftsync/host.py) asks the editor for named documents, including hidden buffers, and reads other approved files from disk. It [checks the set twice](draftsync/model.py). Reopening a document can give identical bytes a different revision. An unshared required input stops the run.
+2. The [sender](draftsync/wire.py) keeps the common beginning and end of each changed file and sends the new middle. The [worker](draftsync/worker.py) checks the reconstructed hashes, writes a fresh tree and checks the bytes again. Source and runtime fixtures go together. [Go’s own template test](bench/README.md) shows why a compiler overlay alone can miss half the change.
+3. The host observes the editor again before returning a verdict. If SSH drops, the result is unknown. For commands safe to repeat, [opt in to one retry](docs/session.md#put-the-agent-or-the-build-on-another-machine). The next connection starts with a full snapshot. A run pinned to an older revision stops if the editor has moved on.
 
 ## Try the race
 
@@ -62,8 +53,8 @@ python examples/race.py
 
 [Use the same example in your editor](docs/session.md) or [run a remote agent over SSH](docs/session.md#put-the-agent-or-the-build-on-another-machine). Give socket access only to trusted agents. They can read shared files and execute proposed code through the configured check before you review it.
 
-The worker needs an offline command. Sessions support up to 16 MiB of named files, UTF-8 text buffers and single-file proposals. Disk checks are optimistic. For untrusted code, use a separately isolated worker. [Full limits](docs/session.md#configure-your-own-project) · [Tests and contributor guide](AGENTS.md)
+The worker needs an offline command. Sessions support up to 16 MiB of named files, UTF-8 text buffers and a fixed file list. Disk checks are optimistic. For untrusted code, use a separately isolated worker. [Full limits](docs/session.md#configure-your-own-project) · [Tests and contributor guide](AGENTS.md)
 
 ## License
 
-[MIT](LICENSE). The Go fixtures and excerpts in the recorded runs retain the [Go Authors' license](bench/upstream/LICENSE).
+[MIT](LICENSE). The Go fixtures and excerpts in the recorded runs retain the [Go Authors' license](bench/upstream/LICENSE). The [Tomli and python-qrcode fixtures](bench/outside) retain their upstream licenses.
