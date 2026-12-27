@@ -1,0 +1,5 @@
+{
+  "share": ["check.py", "receipt.txt"],
+  "required": ["check.py", "receipt.txt"],
+  "command": ["python3", "check.py"]
+}

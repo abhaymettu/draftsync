@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "draftsync"
+version = "0.1.0"
+description = "Run a remote agent's checks against an explicit set of unsaved editor buffers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+authors = [{name = "Abhay Mettu"}]
+
+[project.scripts]
+draftsync = "draftsync.__main__:main"
+
+[project.urls]
+Source = "https://github.com/abhaymettu/draftsync"
+
+[tool.setuptools]
+packages = ["draftsync"]
