@@ -7,7 +7,7 @@ runtime in `init.lua` and restart Neovim.
 vim.opt.runtimepath:prepend(vim.fn.expand("~/code/draftsync/editors/nvim"))
 ```
 
-Start in the project root. Choose a trusted [host configuration](../../README.md)
+Start in the project root. Choose a trusted [host configuration](../../docs/session.md#configure-your-own-project)
 outside the project. The plugin never starts a host on its own.
 
 ```vim

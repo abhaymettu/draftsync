@@ -5,14 +5,42 @@ import concurrent.futures
 import contextlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 from draftsync.__main__ import call
+
+from . import rival
 from .oracle import full, read_tree
-from .workload import FIRST, TEST, prepare
+from .workload import FIRST, SECOND, TEST, prepare
+
+
+def check_omission(root, fixture):
+    """The saved fixture exists. Refuse before starting a capture or command."""
+    config = root.parent / "omitted.json"
+    config.write_text(
+        json.dumps(
+            {
+                "share": [p for p in fixture["paths"] if p != SECOND],
+                "required": fixture["paths"],
+                "command": fixture["command"],
+            }
+        )
+    )
+    result = subprocess.run(
+        ["draftsync", "host", config],
+        check=False,
+        cwd=root,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert (root / SECOND).is_file() and result.returncode == 2 and not result.stdout
+    assert f"incomplete input (not shared): {SECOND}" in result.stderr, result
+    print(result.stderr.strip(), flush=True)
 
 
 def wait_for(predicate, proc, timeout=40):
@@ -40,12 +68,12 @@ class Live:
         config = folder / "config.json"
         config.write_text(
             json.dumps(
-                dict(
-                    share=fixture["paths"],
-                    required=fixture["paths"],
-                    command=fixture["command"],
-                    go_root=os.environ["GOROOT"],
-                )
+                {
+                    "share": fixture["paths"],
+                    "required": fixture["paths"],
+                    "command": fixture["command"],
+                    "go_root": os.environ["GOROOT"],
+                }
             )
         )
         initial = folder / "initial.json"
@@ -152,7 +180,7 @@ class Live:
         proposed = self.fixture["vscode"][TEST].replace(r"X\n", r"X2\n")
         if self.editor == "nvim":
             proposed = proposed.replace(r"\nY\n", r"\nNV-Y\n")
-        patch = dict(path=TEST, base=original[TEST], text=proposed)
+        patch = {"path": TEST, "base": original[TEST], "text": proposed}
         self.step(proposal=patch)
         stage = self.invoke("propose", revision=base, path=TEST, text=proposed)
         merged = {**self.buffers, TEST: "// developer is still typing\n" + proposed}
@@ -175,6 +203,46 @@ class Live:
         assert self.take("buffers.json") == self.buffers
         assert read_tree(self.root) == self.saved
 
+    def copy_comparison(self):
+        """Drive the copy runner from the same native clients without using the worker."""
+        self.socket = self.take("ready.json")["socket"]
+        recorded = Path(__file__).with_name("recorded")
+        trace = json.loads((recorded / f"{self.editor}-trace.json").read_text())
+        runs = json.loads((recorded / f"{self.editor}-runs.json").read_text())
+        cache, rows = {}, []
+
+        def observe():
+            snap = self.invoke("snapshot")
+            texts = {
+                path: self.invoke("read", revision=snap["revision"], path=path)["text"]
+                for path in snap["versions"]
+            }
+            return texts, snap["versions"]
+
+        for event in trace:
+            before, _ = observe()
+            changes = {p: t for p, t in event["buffers"].items() if before.get(p) != t}
+            if changes:
+                self.edit(changes)
+            buffers, versions = observe()
+            assert buffers == event["buffers"]
+            row = rival.attempt(
+                self.root,
+                dict(event, buffers=buffers, versions=versions),
+                cache,
+                self.home,
+                edit=self.edit,
+                observe=observe,
+            )
+            rows.append(row)
+            print(self.editor, "copy", row["status"], flush=True)
+        report = rival.summarize(rows)
+        report["native"] = rival.compare(report, runs)
+        assert read_tree(self.root) == self.saved
+        (self.output / f"{self.editor}-copy.json").write_text(
+            json.dumps(report, indent=2) + "\n"
+        )
+
     def close(self):
         (self.control / "stop").touch()
         try:
@@ -190,18 +258,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--editor", choices=["vscode", "nvim"])
+    parser.add_argument("--copy", action="store_true", help="run the live copy control")
     args = parser.parse_args()
     args.output.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         root = folder / "saved"
         fixture = prepare(root)
+        check_omission(root, fixture)
         for editor in [args.editor] if args.editor else ["nvim", "vscode"]:
             (folder / editor).mkdir()
             with contextlib.closing(
                 Live(editor, root, folder / editor, fixture, args.output)
             ) as live:
-                live.exercise()
+                if args.copy:
+                    live.copy_comparison()
+                else:
+                    live.exercise()
 
 
 if __name__ == "__main__":

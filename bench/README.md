@@ -79,6 +79,7 @@ Use a clean checkout and install Draftsync as in the [README](../README.md#try-t
 ```sh
 export GOROOT="$(go env GOROOT)"
 python3 -m bench.live out
+python3 -m bench.live out --copy
 python3 -m bench.rival out/nvim-trace.json --runs out/nvim-runs.json
 python3 -m bench.rival out/vscode-trace.json --runs out/vscode-runs.json
 ```
@@ -89,7 +90,9 @@ Each editor should report `cancelled`, `passed`, `superseded`, `failed`, `staged
 
 [VS Code](recorded/vscode-trace.json) and [Neovim](recorded/nvim-trace.json) edited the same paths in one disposable tree in succession. Both runs included a hidden document. VS Code changed the outputs to X and Y. Neovim used NV-X and NV-Y. During an active run the first output changed to X2. The next check failed. The agent adjusted the assertion against its earlier snapshot while another edit added a comment to that same source file. The merged candidate passed. Neovim accepted the reviewed buffer, VS Code left it staged. Competing edits to the same assertion gave a conflict. Saved files were unchanged.
 
-The recorded environment used Go 1.27.5, VS Code 1.151.1, Neovim 0.13.0 and Linux x86-64. The test driver and worker ran on Linux. For these recordings a pair of OpenSSH Unix socket forwards carried the agent requests through a second machine running macOS and back. The command above uses a direct local socket. The copy comparison replays the recorded native captures in Python. It is not a second editor extension. Separate scripted cases cover omitted required input and identical text with a new version.
+The recorded environment used Go 1.27.5, VS Code 1.151.1, Neovim 0.13.0 and Linux x86-64. The test driver and worker ran on Linux. For these recordings a pair of OpenSSH Unix socket forwards carried the agent requests through a second machine running macOS and back. The command above uses a direct local socket. Before either live run, the host must reject an unshared required template even though its saved file is present. A separate scripted case covers identical text with a new version.
+
+The [VS Code copy run](recorded/vscode-copy.json) and [Neovim copy run](recorded/nvim-copy.json) use the same native capture clients. With `--copy`, a separate Python runner takes the edits from the trace, makes them in the editor and reads the resulting buffers and versions. It copies the dirty files over an isolated checkout and calls Git for merges, bypassing the Draftsync worker and proposal handler. It checks that Go is still running after the mid-run edit, reads the editor again after Go exits and compares each decision to the recorded service result. The comparison ends at staged text, before UI review or application. Both methods matched on all 12 decisions. The simpler replay above needs no editor.
 
 | File content bytes | VS Code | Neovim |
 | --- | ---: | ---: |

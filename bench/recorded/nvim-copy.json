@@ -1,0 +1,99 @@
+{
+  "attempts": 6,
+  "runs": 5,
+  "reruns": 4,
+  "completed": 4,
+  "stale_rejections": 1,
+  "interruptions": 1,
+  "cancellations": 1,
+  "payload_bytes": 2018,
+  "dirty_bytes": 5138,
+  "events": [
+    {
+      "payload_bytes": 1023,
+      "dirty_bytes": 1023,
+      "manifest": {
+        "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+        "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+        "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+        "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+        "testdata/tmpl1.tmpl": "15555d07ab2d14251110f69e72fe6277e3655e773ddc7355dc119dcbddbbf9f0",
+        "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+      },
+      "status": "cancelled"
+    },
+    {
+      "payload_bytes": 0,
+      "dirty_bytes": 1023,
+      "manifest": {
+        "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+        "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+        "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+        "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+        "testdata/tmpl1.tmpl": "15555d07ab2d14251110f69e72fe6277e3655e773ddc7355dc119dcbddbbf9f0",
+        "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+      },
+      "status": "passed",
+      "oracle_match": true,
+      "exit": 0,
+      "output": "=== RUN   TestParseFilesWithData\n--- PASS: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n--- PASS: TestParseGlobWithData (0.00s)\nPASS\nok  \texample.org/template-view\t0.006s\n"
+    },
+    {
+      "payload_bytes": 0,
+      "dirty_bytes": 1023,
+      "manifest": {
+        "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+        "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+        "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+        "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+        "testdata/tmpl1.tmpl": "15555d07ab2d14251110f69e72fe6277e3655e773ddc7355dc119dcbddbbf9f0",
+        "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+      },
+      "status": "superseded",
+      "oracle_match": true,
+      "exit": 0,
+      "output": "=== RUN   TestParseFilesWithData\n--- PASS: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n--- PASS: TestParseGlobWithData (0.00s)\nPASS\nok  \texample.org/template-view\t0.004s\n"
+    },
+    {
+      "payload_bytes": 51,
+      "dirty_bytes": 1021,
+      "manifest": {
+        "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+        "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+        "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+        "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+        "testdata/tmpl1.tmpl": "1cd044f2bef6114d3ac90002e6c63541d49847545f7147f34f84d19e6842a4ec",
+        "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+      },
+      "status": "failed",
+      "oracle_match": true,
+      "exit": 1,
+      "output": "=== RUN   TestParseFilesWithData\n    exec_test.go:164: test: expected\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nNV-X\\n\"\n        got\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nX2\\n\"\n--- FAIL: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n    exec_test.go:164: test: expected\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nNV-X\\n\"\n        got\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nX2\\n\"\n--- FAIL: TestParseGlobWithData (0.00s)\nFAIL\nFAIL\texample.org/template-view\t0.005s\nFAIL\n"
+    },
+    {
+      "payload_bytes": 944,
+      "dirty_bytes": 1048,
+      "manifest": {
+        "multi_test.go": "354ec1f82cde61064a3b341c92758b422818e0cbc36cf2cbe856ed88c123b60e",
+        "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+        "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+        "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+        "testdata/tmpl1.tmpl": "1cd044f2bef6114d3ac90002e6c63541d49847545f7147f34f84d19e6842a4ec",
+        "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+      },
+      "text": "// developer is still typing\n// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nNV-Y\\ntemplate2\\n\\nX2\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "status": "staged",
+      "oracle_match": true,
+      "exit": 0,
+      "output": "=== RUN   TestParseFilesWithData\n--- PASS: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n--- PASS: TestParseGlobWithData (0.00s)\nPASS\nok  \texample.org/template-view\t0.004s\n"
+    },
+    {
+      "status": "conflict"
+    }
+  ],
+  "native": {
+    "matched_events": 6,
+    "recorded_content_bytes": 6821,
+    "events_missing_byte_counts": []
+  }
+}

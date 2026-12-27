@@ -61,7 +61,7 @@ def run(root, home, *, overlay=None, started=None, cancel=False):
     ) as proc:
         try:
             if started:
-                started()
+                started(proc)
             if cancel:
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()

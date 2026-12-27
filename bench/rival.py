@@ -39,7 +39,7 @@ def normalized(output):
     return re.sub(r"(?m)(?: \([0-9.]+s\)|\t[0-9.]+s)$", "", output)
 
 
-def attempt(root, event, cache, home):
+def attempt(root, event, cache, home, *, edit=None, observe=None):
     buffers = event["buffers"]
     during = event.get("during", {})
     proposal = event.get("proposal")
@@ -74,9 +74,14 @@ def attempt(root, event, cache, home):
     observed = buffers.copy()
     ticks = versions.copy()
 
-    def advance():
-        observed.update(during)
-        ticks.update(updates)
+    def advance(proc):
+        if edit and during:
+            edit(during)
+            if proc.poll() is not None:
+                raise RuntimeError("Go exited before the live edit was confirmed")
+        else:
+            observed.update(during)
+            ticks.update(updates)
 
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp)
@@ -104,6 +109,8 @@ def attempt(root, event, cache, home):
         if result is None:
             return dict(row, status="cancelled")
 
+    if observe:
+        observed, ticks = observe()
     stale = observed != buffers or ticks != versions
     oracle = full(saved, candidate, home)
     if (
@@ -129,6 +136,10 @@ def replay(root: Path, trace: list) -> dict:
     cache = {}
     with tempfile.TemporaryDirectory() as home:
         rows = [attempt(root, event, cache, Path(home)) for event in trace]
+    return summarize(rows)
+
+
+def summarize(rows):
     runs = sum("manifest" in r for r in rows)
     return {
         "attempts": len(rows),
