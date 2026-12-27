@@ -1,0 +1,88 @@
+[
+  {
+    "buffers": {
+      "multi_test.go": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X{{end}}\n{{template \"y\"}}\n",
+      "testdata/tmpl2.tmpl": "template2\n{{define \"y\"}}Y{{end}}\n{{template \"x\"}}\n"
+    },
+    "versions": {
+      "multi_test.go": "ce1deadb-72eb-4716-987e-11b227e0b16a:2",
+      "testdata/tmpl1.tmpl": "394e1578-510e-4a00-abde-5bbdc0b1151b:2",
+      "testdata/tmpl2.tmpl": "5c033992-f983-496c-8a9a-bea7355b6102:2"
+    },
+    "cancel": true
+  },
+  {
+    "buffers": {
+      "multi_test.go": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X{{end}}\n{{template \"y\"}}\n",
+      "testdata/tmpl2.tmpl": "template2\n{{define \"y\"}}Y{{end}}\n{{template \"x\"}}\n"
+    },
+    "versions": {
+      "multi_test.go": "ce1deadb-72eb-4716-987e-11b227e0b16a:2",
+      "testdata/tmpl1.tmpl": "394e1578-510e-4a00-abde-5bbdc0b1151b:2",
+      "testdata/tmpl2.tmpl": "5c033992-f983-496c-8a9a-bea7355b6102:2"
+    }
+  },
+  {
+    "buffers": {
+      "multi_test.go": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X{{end}}\n{{template \"y\"}}\n",
+      "testdata/tmpl2.tmpl": "template2\n{{define \"y\"}}Y{{end}}\n{{template \"x\"}}\n"
+    },
+    "versions": {
+      "multi_test.go": "ce1deadb-72eb-4716-987e-11b227e0b16a:2",
+      "testdata/tmpl1.tmpl": "394e1578-510e-4a00-abde-5bbdc0b1151b:2",
+      "testdata/tmpl2.tmpl": "5c033992-f983-496c-8a9a-bea7355b6102:2"
+    },
+    "during": {
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X2{{end}}\n{{template \"y\"}}\n"
+    }
+  },
+  {
+    "buffers": {
+      "multi_test.go": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X2{{end}}\n{{template \"y\"}}\n",
+      "testdata/tmpl2.tmpl": "template2\n{{define \"y\"}}Y{{end}}\n{{template \"x\"}}\n"
+    },
+    "versions": {
+      "multi_test.go": "ce1deadb-72eb-4716-987e-11b227e0b16a:2",
+      "testdata/tmpl1.tmpl": "394e1578-510e-4a00-abde-5bbdc0b1151b:3",
+      "testdata/tmpl2.tmpl": "5c033992-f983-496c-8a9a-bea7355b6102:2"
+    }
+  },
+  {
+    "buffers": {
+      "multi_test.go": "// developer is still typing\n// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X2{{end}}\n{{template \"y\"}}\n",
+      "testdata/tmpl2.tmpl": "template2\n{{define \"y\"}}Y{{end}}\n{{template \"x\"}}\n"
+    },
+    "versions": {
+      "multi_test.go": "ce1deadb-72eb-4716-987e-11b227e0b16a:3",
+      "testdata/tmpl1.tmpl": "394e1578-510e-4a00-abde-5bbdc0b1151b:3",
+      "testdata/tmpl2.tmpl": "5c033992-f983-496c-8a9a-bea7355b6102:2"
+    },
+    "proposal": {
+      "path": "multi_test.go",
+      "base": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "text": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX2\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n"
+    }
+  },
+  {
+    "buffers": {
+      "multi_test.go": "// developer is still typing\n// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX3\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "testdata/tmpl1.tmpl": "template1\n{{define \"x\"}}X2{{end}}\n{{template \"y\"}}\n",
+      "testdata/tmpl2.tmpl": "template2\n{{define \"y\"}}Y{{end}}\n{{template \"x\"}}\n"
+    },
+    "versions": {
+      "multi_test.go": "ce1deadb-72eb-4716-987e-11b227e0b16a:4",
+      "testdata/tmpl1.tmpl": "394e1578-510e-4a00-abde-5bbdc0b1151b:3",
+      "testdata/tmpl2.tmpl": "5c033992-f983-496c-8a9a-bea7355b6102:2"
+    },
+    "proposal": {
+      "path": "multi_test.go",
+      "base": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n",
+      "text": "// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nY\\ntemplate2\\n\\nX2\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n"
+    }
+  }
+]

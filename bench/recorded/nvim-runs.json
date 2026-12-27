@@ -1,0 +1,83 @@
+[
+  {
+    "status": "cancelled",
+    "content_bytes": 5826,
+    "request_bytes": 8947
+  },
+  {
+    "content_bytes": 0,
+    "exit": 0,
+    "manifest": {
+      "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+      "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+      "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+      "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+      "testdata/tmpl1.tmpl": "15555d07ab2d14251110f69e72fe6277e3655e773ddc7355dc119dcbddbbf9f0",
+      "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+    },
+    "observed": "a6f992b9cbe05f755e93e05e36fe4c9df7d725270bc35a96f40e2b973a302b4a",
+    "output": "=== RUN   TestParseFilesWithData\n--- PASS: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n--- PASS: TestParseGlobWithData (0.00s)\nPASS\nok  \texample.org/template-view\t0.007s\n",
+    "request_bytes": 752,
+    "revision": "a6f992b9cbe05f755e93e05e36fe4c9df7d725270bc35a96f40e2b973a302b4a",
+    "status": "passed"
+  },
+  {
+    "content_bytes": 0,
+    "exit": 0,
+    "manifest": {
+      "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+      "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+      "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+      "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+      "testdata/tmpl1.tmpl": "15555d07ab2d14251110f69e72fe6277e3655e773ddc7355dc119dcbddbbf9f0",
+      "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+    },
+    "observed": "372b48e4db6143abcec8b378e8f1a6761942db12c9e77d36c2b7ba17492a1068",
+    "output": "=== RUN   TestParseFilesWithData\n--- PASS: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n--- PASS: TestParseGlobWithData (0.00s)\nPASS\nok  \texample.org/template-view\t0.005s\n",
+    "request_bytes": 752,
+    "revision": "a6f992b9cbe05f755e93e05e36fe4c9df7d725270bc35a96f40e2b973a302b4a",
+    "status": "superseded"
+  },
+  {
+    "content_bytes": 51,
+    "exit": 1,
+    "manifest": {
+      "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+      "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+      "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+      "multi_test.go": "f813e06a48aea56c53cdb94c71a9c7cb9ccad81a6fa171b16cbffe273161f349",
+      "testdata/tmpl1.tmpl": "1cd044f2bef6114d3ac90002e6c63541d49847545f7147f34f84d19e6842a4ec",
+      "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+    },
+    "observed": "372b48e4db6143abcec8b378e8f1a6761942db12c9e77d36c2b7ba17492a1068",
+    "output": "=== RUN   TestParseFilesWithData\n    exec_test.go:164: test: expected\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nNV-X\\n\"\n        got\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nX2\\n\"\n--- FAIL: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n    exec_test.go:164: test: expected\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nNV-X\\n\"\n        got\n        \t\"template1\\n\\nNV-Y\\ntemplate2\\n\\nX2\\n\"\n--- FAIL: TestParseGlobWithData (0.00s)\nFAIL\nFAIL\texample.org/template-view\t0.006s\nFAIL\n",
+    "request_bytes": 889,
+    "revision": "372b48e4db6143abcec8b378e8f1a6761942db12c9e77d36c2b7ba17492a1068",
+    "status": "failed"
+  },
+  {
+    "against": "0e8e96e63e110565af0fd0a7b347546ac0a30ea26f809f984ca6dba014758802",
+    "base": "a6f992b9cbe05f755e93e05e36fe4c9df7d725270bc35a96f40e2b973a302b4a",
+    "content_bytes": 944,
+    "exit": 0,
+    "manifest": {
+      "LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+      "exec_test.go": "4609f417f3b93b1ad3fa47d75c988305653e59115b296646c39c62110aa017d6",
+      "go.mod": "1cdac775c5e30c169ce3bc5a4af265b8783d0419c5643a8811bedd6a8909c9fb",
+      "multi_test.go": "354ec1f82cde61064a3b341c92758b422818e0cbc36cf2cbe856ed88c123b60e",
+      "testdata/tmpl1.tmpl": "1cd044f2bef6114d3ac90002e6c63541d49847545f7147f34f84d19e6842a4ec",
+      "testdata/tmpl2.tmpl": "a2afaa337c057a9c01f34948c77c9d148bfa8cf2e536bf13807f1df22d33ce44"
+    },
+    "observed": "0e8e96e63e110565af0fd0a7b347546ac0a30ea26f809f984ca6dba014758802",
+    "output": "=== RUN   TestParseFilesWithData\n--- PASS: TestParseFilesWithData (0.00s)\n=== RUN   TestParseGlobWithData\n--- PASS: TestParseGlobWithData (0.00s)\nPASS\nok  \texample.org/template-view\t0.006s\n",
+    "request_bytes": 2081,
+    "revision": "d604cbbf229fac0288dd7df8660fa0d8dddf4c75041324b08885a5a362c8e76b",
+    "status": "staged",
+    "text": "// developer is still typing\n// Copyright 2011 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage template\n\nimport \"testing\"\n\n// In these tests, actual content (not just template definitions) comes from the parsed files.\n\nvar templateFileExecTests = []execTest{\n\t{\"test\", `{{template \"tmpl1.tmpl\"}}{{template \"tmpl2.tmpl\"}}`, \"template1\\n\\nNV-Y\\ntemplate2\\n\\nX2\\n\", 0, true},\n}\n\nfunc TestParseFilesWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseFiles(\"testdata/tmpl1.tmpl\", \"testdata/tmpl2.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n\nfunc TestParseGlobWithData(t *testing.T) {\n\ttemplate, err := New(\"root\").ParseGlob(\"testdata/tmpl*.tmpl\")\n\tif err != nil {\n\t\tt.Fatalf(\"error parsing files: %v\", err)\n\t}\n\ttestExecute(templateFileExecTests, template, t)\n}\n"
+  },
+  {
+    "base": "a6f992b9cbe05f755e93e05e36fe4c9df7d725270bc35a96f40e2b973a302b4a",
+    "observed": "517937ea257e8b6418a4c1167c846fbcc3bf92783950df3dfdd1872dfbbf97c4",
+    "status": "conflict"
+  }
+]

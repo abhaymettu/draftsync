@@ -71,3 +71,32 @@ The [Go Authors' license](upstream/LICENSE) covers the pinned source from
   `testExecute` and its function map. A standalone module, trimmed imports
   and bindings for `New`, `Template` and `FuncMap` let these tests run against
   the installed Go standard library without its private test dependencies.
+
+## Native runs
+
+Use a clean checkout and install Draftsync as in the [README](../README.md#try-the-race). Run the native self-tests first. Put Neovim 0.11+ and Go on PATH. Set `CODE` to the desktop executable as in the [VS Code test](../editors/vscode/README.md#test-on-linux). Use a disposable machine with Xvfb for VS Code. Its test launcher disables the browser sandbox for this isolated fixture.
+
+```sh
+export GOROOT="$(go env GOROOT)"
+python3 -m bench.live out
+python3 -m bench.rival out/nvim-trace.json --runs out/nvim-runs.json
+python3 -m bench.rival out/vscode-trace.json --runs out/vscode-runs.json
+```
+
+Each editor should report `cancelled`, `passed`, `superseded`, `failed`, `staged`, `conflict`. Each replay should report six matched events and no missing byte counts. Use `--editor nvim` or `--editor vscode` on the live command to run one editor. The output directory contains the exact test inputs and results. Use only these disposable files.
+
+## Recorded comparison
+
+[VS Code](recorded/vscode-trace.json) and [Neovim](recorded/nvim-trace.json) edited the same paths in one disposable tree in succession. Both runs included a hidden document. VS Code changed the outputs to X and Y. Neovim used NV-X and NV-Y. During an active run the first output changed to X2. The next check failed. The agent adjusted the assertion against its earlier snapshot while another edit added a comment to that same source file. The merged candidate passed. Neovim accepted the reviewed buffer, VS Code left it staged. Competing edits to the same assertion gave a conflict. Saved files were unchanged.
+
+The recorded environment used Go 1.27.5, VS Code 1.151.1, Neovim 0.13.0 and Linux x86-64. The test driver and worker ran on Linux. For these recordings a pair of OpenSSH Unix socket forwards carried the agent requests through a second machine running macOS and back. The command above uses a direct local socket. The copy comparison replays the recorded native captures in Python. It is not a second editor extension. Separate scripted cases cover omitted required input and identical text with a new version.
+
+| File content bytes | VS Code | Neovim |
+| --- | ---: | ---: |
+| Empty worker | 6,806 | 6,821 |
+| Pre-seeded copy | 2,003 | 2,018 |
+| Clean files sent once | 4,803 | 4,803 |
+
+The 4,803 bytes were the module, Go test helper and license. With those removed, the input payloads tie. These are file bytes, including the canceled transfer, before JSON and base64. They exclude SSH, responses and editor traffic. The service records its serialized job size separately in `request_bytes`. No wall time or network throughput was compared.
+
+Per editor both methods launched five jobs, including a cancellation, completed four, rejected one stale pass and returned one conflict for manual review. The sixth attempt was the conflict, stopped before execution. The review action for a clean proposal is separate from these interruptions. [VS Code results](recorded/vscode-runs.json) and [Neovim results](recorded/nvim-runs.json) can be replayed by replacing `out/` with `bench/recorded/` in the two rival commands. The observations are specific to this small trace. Wallaby is a documentation comparison only.
