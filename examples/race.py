@@ -83,7 +83,7 @@ def main():
             assert fix["status"] == "staged" and fix["text"].endswith(
                 "# still typing\n"
             ), fix
-            print("44  staged      (rerun passed, typing preserved)")
+            print("44  staged      (rerun passed)")
             assert (root / "receipt.txt").read_text() == "total 42\n" and (
                 root / "check.py"
             ).read_text() == check

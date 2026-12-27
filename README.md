@@ -1,6 +1,6 @@
 # Draftsync
 
-I changed a Go test and two templates without saving. The test passed on disk. It failed with the compiler overlay. The running program was still opening both old templates.
+Change a Go test and two templates without saving. The test on disk still passes. Give the compiler all three edits and the test fails. The running program still opens both old templates.
 
 Draftsync lets a remote agent test the unsaved files in VS Code or Neovim. Keep typing while it runs. If you change a fixture halfway through, even a successful exit can come back `superseded`.
 
@@ -17,18 +17,18 @@ Draftsync lets a remote agent test the unsaved files in VS Code or Neovim. Keep 
 
 If you already have a native extension and an isolated checkout, copy the approved dirty buffers into it, run the command, then three-way merge the fix. Check the versions again when the result comes back.
 
-I built that comparison. It made the same decisions on both editor traces and sent **4,803 fewer bytes** per session. It already had the clean files. Draftsync uses the same copy-and-merge approach and supplies the editor integrations, the revision checks and a worker that can start empty.
+The [copy comparison](bench/README.md#recorded-comparison) made the same decisions on both editor traces and sent **4,803 fewer bytes** per session. It already had the clean files. Draftsync uses the same copy-and-merge approach and supplies the editor integrations, the revision checks and a worker that can start empty.
 
 Use it when your agent lives on another machine and you want to share a handful of files for a specific command. For continuous JavaScript test feedback, [Wallaby](https://wallabyjs.com/docs/features/mcp/) also gives agents coverage, execution paths and runtime values. Draftsync runs the command you choose and returns its output.
 
 ## What exactly passed?
 
-[Go's own test](bench/upstream/multi_test.go) reads two templates. Each calls a definition in the other. I changed both outputs and the expectation. Then I changed one output again while Go was running.
+[Go's own test](bench/upstream/multi_test.go) reads two templates. Each calls a definition in the other. In the recorded run, both outputs and the expectation change. One output changes again while Go is running.
 
 | What Go sees | Result |
 | --- | --- |
 | Saved test and templates | Pass, old text |
-| All three in `-overlay` | Fail, old runtime files |
+| Compiler overlay | Fail, old runtime files |
 | Three unsaved edits | Pass, new text |
 | Another edit during the run | Earlier pass superseded |
 | Rerun on the newer text | Fail |
@@ -56,7 +56,7 @@ python examples/race.py
 ```text
 43  superseded  (test exited 0)
 44  failed      (expected 43)
-44  staged      (rerun passed, typing preserved)
+44  staged      (rerun passed)
 42  on disk
 ```
 
