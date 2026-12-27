@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "draftsync"
-version = "0.1.0"
+version = "0.2.0"
 description = "Run a remote agent's checks against an explicit set of unsaved editor buffers"
 readme = "README.md"
 requires-python = ">=3.11"

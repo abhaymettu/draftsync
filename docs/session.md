@@ -29,6 +29,20 @@ draftsync read "$rev" check.py |
 
 Look for `staged`. In Neovim use `:DraftsyncReview`, then `:DraftsyncApply` from that diff. Undo with `u` in the edited buffer. In VS Code use **Draftsync: Review Staged Proposal** and make any desired change yourself. Stop with `:DraftsyncStop` or **Draftsync: Stop**. Quit without saving to discard the exercise.
 
+### Test two changes together
+
+With both files still open, use the same receipt example to try a two-file fix. This replaces the expected value and the receipt in the candidate.
+
+```sh
+rev=$(draftsync snapshot | jq -r .revision)
+draftsync read "$rev" check.py |
+  jq '[{path:"check.py",text:(.text | sub("total [0-9]+";"total 45"))},
+       {path:"receipt.txt",text:"total 45\n"}]' |
+  draftsync patch "$rev" | jq '{status,output,files:[.changes[].path]}'
+```
+
+Expect `staged`, `total 45` and both paths. Open the review in your editor. A list of replacements is always review-only, even if only one change remains. Neither client can atomically replace multiple open documents. The editor keeps your current text and disk intact. If you edit again, request a new proposal before using the diff.
+
 ## Put the agent or the build on another machine
 
 **Remote agent.** Keep the host next to the editor. Use a private directory on the agent machine and OpenSSH stream-local forwarding. This gives the agent access to the existing session without a network listener. Replace `builder` with your trusted SSH alias. Use a fresh directory and keep the tunnel open for the session.
@@ -43,7 +57,9 @@ ssh -NT -o ExitOnForwardFailure=yes \
 
 On the agent machine, set `DRAFTSYNC_SOCKET` to the printed **remote** path. Run the same CLI commands. The agent only needs the CLI. End the tunnel with Ctrl-C and remove its socket and empty temporary directory. Stop the editor session to revoke access. Anyone running as the same user may have access while the session is open.
 
-**Remote build.** Add `"ssh": "builder"` to the trusted config before starting. The host launches `ssh -T` with a fixed `draftsync worker` command. Check that `ssh -T builder 'draftsync --help'` works without interaction, activation scripts or extra stdout. If you omit `ssh`, the worker is local. You can use either or both arrangements. The worker never needs a checkout.
+**Remote build.** Add `"ssh": "builder"` to the trusted config before starting. The host launches `ssh -T` with a fixed `draftsync worker --protocol 2` command. Check that `ssh -T builder 'draftsync --help'` works without interaction, activation scripts or extra stdout. If you omit `ssh`, the worker is local. You can use either or both arrangements. The worker never needs a checkout. Use matching host and worker releases. Version 0.2 uses binary frames incompatible with 0.1.
+
+**After a disconnect.** The old command may still finish. By default the caller gets an error and can run again. For an offline check that is safe to repeat, set `"reconnect": true`. A dropped worker stream can trigger one new attempt. The host captures the editor again, checks any pinned revision and merges any proposal again. The first request on the new connection sends the whole approved set. The `disconnected` field describes the lost attempt. There is no exactly-once guarantee. Timeouts and validation errors stop the run.
 
 ## Configure your own project
 
@@ -61,7 +77,7 @@ Start with a literal list of files, including build metadata and runtime fixture
 }
 ```
 
-`share` is the complete permission list. `required` is the workload contract. Removing a required fixture from `share` fails at startup even if the exact file exists on disk. An absent optional path appears as `null` in the manifest. Files absent from both lists are invisible as project inputs. Draftsync cannot infer undeclared dependencies. Use relative paths with exact spelling, one root, regular single-link files, and no symlinks. Keep tool installations separate from your project.
+`share` is the complete permission list. An optional `"exclude": [".env", "private/notes.txt"]` rejects any of those exact relative paths in `share`. There are no glob patterns or automatic secret filters. `required` is the workload contract. Removing a required fixture from `share` fails at startup even if the exact file exists on disk. An absent optional path appears as `null` in the manifest. Files absent from both lists are invisible as project inputs. Draftsync cannot infer undeclared dependencies. Use relative paths with exact spelling, one root, regular single-link files, and no symlinks. Keep tool installations separate from your project.
 
 Open files use the editor's text, including clean and hidden documents. Use UTF-8 without BOM or NUL. Other approved files use disk bytes. Captures compare two observations of document text, lifetime, version, membership, disk bytes and file metadata. An unstable set retries up to three times. This is an optimistic check. It cannot freeze independent disk writers or prevent changes after observation.
 
@@ -80,9 +96,10 @@ One JSON request and response per socket connection. Keep the connection open th
 | `run --revision REV` | Run only if that revision still matches |
 | `run` | Capture, run and observe again |
 | `propose REV PATH` | Read replacement text on stdin and test the merge |
+| `patch REV` | Read a JSON array of path and text replacements on stdin and test them together |
 | `status` | Busy flag, active revision and input byte counts |
 | `cancel` | Request cancellation of the active agent operation |
 
 Use the outer status, never the child exit code alone. A `passed` result belongs to its revision at the final observation. Recheck before relying on it later. `superseded` means the observed revision changed while running. `changed` means the requested revision was already out of date. Request a new run in either case. The session retains up to eight captured revisions. Expired revisions require a fresh snapshot.
 
-A proposal replaces one open text file. A clean Git three-way merge is rerun against the latest captured set. If typing continues, the host retries up to three times. A candidate has its own revision and identifies both the original base and the later revision it was tested against. On `conflict`, compare the original and observed revisions with `read` and review the disagreement. No change is applied. Only the editor can accept a staged edit. The Neovim guard checks disk inputs at recapture and open documents again synchronously just before replacing the buffer. Keep multi-file writes, renames and line-ending conversions manual.
+A proposal replaces open text files. The host merges each one with Git and reruns the command against the whole candidate. An overlap in any file holds the entire proposal. If typing continues, the host retries up to three times. A candidate has its own revision and identifies both the original base and the later revision it was tested against. On `conflict`, compare the original and observed revisions with `read` and review the disagreement. No change is applied. Only the Neovim editor can apply a single-file `propose` result. The Neovim guard checks disk inputs at recapture and open documents again synchronously just before replacing the buffer. Keep multi-file writes, renames and line-ending conversions manual.

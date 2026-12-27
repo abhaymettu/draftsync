@@ -2,7 +2,7 @@
   "name": "draftsync",
   "displayName": "Draftsync",
   "description": "Share selected open buffers with a local Draftsync host and review staged proposals.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "publisher": "draftsync",
   "engines": { "vscode": "^1.105.0" },
